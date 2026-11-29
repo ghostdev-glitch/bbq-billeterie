@@ -117,6 +117,12 @@ async function loadOrders() {
                   ❌ Refuser
                 </button>
               `
+              : o.status === 'PAID'
+              ? `
+                <button onclick="resendOrder('${o.order_number}')" style="background:var(--orange);color:#fff;border:none;padding:.35rem .7rem;border-radius:6px;cursor:pointer;font-size:.8rem;">
+                  📧 Renvoyer mail
+                </button>
+              `
               : '<span style="color:var(--muted);font-size:.8rem;">—</span>';
 
             return `
@@ -160,6 +166,19 @@ async function rejectOrder(orderNumber) {
     loadOrders();
   } else {
     alert('❌ Erreur : ' + (data.message || 'Impossible de refuser'));
+  }
+}
+
+async function resendOrder(orderNumber) {
+  const res = await adminFetch(`/api/admin/orders/${encodeURIComponent(orderNumber)}/resend`, { method: 'POST' });
+  const data = await res.json();
+  if (data.success) {
+    alert(data.email_sent
+      ? `✅ Billet renvoyé par email pour ${orderNumber} !`
+      : `❌ Échec de l'envoi : ${data.email_error || 'Email non configuré'}`
+    );
+  } else {
+    alert('❌ Erreur : ' + (data.message || 'Impossible de renvoyer'));
   }
 }
 

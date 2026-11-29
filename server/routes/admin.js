@@ -4,7 +4,7 @@ const Order = require('../models/Order');
 const Ticket = require('../models/Ticket');
 const Tier = require('../models/Tier');
 const hmac = require('../utils/hmac');
-const { fulfillOrder, rejectOrder } = require('../services/orderFulfillmentService');
+const { fulfillOrder, rejectOrder, resendTicketEmail } = require('../services/orderFulfillmentService');
 
 function requireAdminPin(req, res, next) {
   const expectedPin = process.env.ADMIN_PIN || '1234';
@@ -99,6 +99,21 @@ router.post('/orders/:orderNumber/reject', (req, res) => {
   try {
     const order = rejectOrder(req.params.orderNumber);
     res.json({ success: true, order });
+  } catch (e) {
+    res.status(e.statusCode || 500).json({ success: false, message: e.message });
+  }
+});
+
+// POST /api/admin/orders/:orderNumber/resend – resend ticket email for PAID order
+router.post('/orders/:orderNumber/resend', async (req, res) => {
+  try {
+    const result = await resendTicketEmail(req.params.orderNumber);
+    res.json({
+      success: true,
+      email_sent: result.emailSent,
+      email_error: result.emailError,
+      order: result.order,
+    });
   } catch (e) {
     res.status(e.statusCode || 500).json({ success: false, message: e.message });
   }

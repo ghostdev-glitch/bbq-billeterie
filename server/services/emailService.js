@@ -1,10 +1,13 @@
+const fs = require('fs');
+const path = require('path');
+const axios = require('axios');
 const nodemailer = require('nodemailer');
 require('dotenv').config();
 
 function getFromAddress() {
   const from = process.env.SMTP_FROM;
   if (from && from.includes('@')) return from;
-  return process.env.SMTP_USER;
+  return process.env.SMTP_USER || process.env.ADMIN_EMAIL || 'diagnebarrisco@gmail.com';
 }
 
 function getTransporter() {
@@ -27,20 +30,43 @@ function getTransporter() {
 }
 
 /**
+ * Send email via Brevo HTTPS API (works on Render Free Tier where SMTP ports are blocked).
+ */
+async function sendViaBrevo({ to, subject, html, attachmentPath, attachmentName }) {
+  const apiKey = process.env.BREVO_API_KEY;
+  if (!apiKey) return null;
+
+  const senderEmail = process.env.ADMIN_EMAIL || process.env.SMTP_USER || 'diagnebarrisco@gmail.com';
+  const payload = {
+    sender: { name: 'Barbecue Party', email: senderEmail },
+    to: [{ email: to }],
+    subject,
+    htmlContent: html,
+  };
+
+  if (attachmentPath && fs.existsSync(attachmentPath)) {
+    const content = fs.readFileSync(attachmentPath).toString('base64');
+    payload.attachment = [{ name: attachmentName || path.basename(attachmentPath), content }];
+  }
+
+  await axios.post('https://api.brevo.com/v3/smtp/email', payload, {
+    headers: {
+      'api-key': apiKey,
+      'Content-Type': 'application/json',
+    },
+    timeout: 15000,
+  });
+
+  return { sent: true, provider: 'brevo' };
+}
+
+/**
  * Notify the organizer by email when a customer submits an order (PENDING).
  * Includes a signed 1-click approval link to validate payment & send the ticket.
  */
 async function notifyAdminNewOrder({ order, itemsSummary, approveUrl }) {
   const adminEmail = process.env.ADMIN_EMAIL || 'diagnebarrisco@gmail.com';
-  const transporter = getTransporter();
-
-  if (!transporter || !adminEmail) {
-    console.warn('[emailService] SMTP ou ADMIN_EMAIL non configuré — notification admin ignorée.');
-    console.info(`[emailService] Lien de validation admin pour ${order.order_number} : ${approveUrl}`);
-    return { sent: false, reason: 'smtp_not_configured' };
-  }
-
-  const from = getFromAddress();
+  const subject = `🔥 Nouvelle commande ${order.order_number} (${order.total_amount} FCFA) – ${order.customer_name}`;
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;background:#121212;color:#fff;padding:24px;border-radius:12px;">
       <h2 style="color:#FF5722;margin-top:0;">🔥 Nouvelle commande – Barbecue Party</h2>
@@ -65,27 +91,40 @@ async function notifyAdminNewOrder({ order, itemsSummary, approveUrl }) {
     </div>
   `;
 
-  await transporter.sendMail({
-    from,
-    to: adminEmail,
-    subject: `🔥 Nouvelle commande ${order.order_number} (${order.total_amount} FCFA) – ${order.customer_name}`,
-    html,
-  });
+  if (process.env.BREVO_API_KEY) {
+    try {
+      return await sendViaBrevo({ to: adminEmail, subject, html });
+    } catch (err) {
+      console.error('[emailService] Erreur Brevo notification admin:', err.response?.data || err.message);
+      return { sent: false, reason: err.response?.data?.message || err.message };
+    }
+  }
 
-  return { sent: true };
+  const transporter = getTransporter();
+  if (!transporter || !adminEmail) {
+    console.warn('[emailService] Email non configuré — notification admin ignorée.');
+    return { sent: false, reason: 'email_not_configured' };
+  }
+
+  try {
+    await transporter.sendMail({
+      from: getFromAddress(),
+      to: adminEmail,
+      subject,
+      html,
+    });
+    return { sent: true };
+  } catch (err) {
+    console.error('[emailService] Erreur SMTP notification admin:', err.message);
+    return { sent: false, reason: err.message };
+  }
 }
 
 /**
  * Send the validated PDF ticket directly to the customer's email address.
  */
 async function sendTicketToCustomer({ order, tickets, tierMap, pdfPath }) {
-  const transporter = getTransporter();
-  if (!transporter) {
-    console.warn('[emailService] SMTP non configuré — envoi du billet au client ignoré.');
-    return { sent: false, reason: 'smtp_not_configured' };
-  }
-
-  const from = getFromAddress();
+  const subject = `🎟️ Votre billet Barbecue Party (${order.order_number})`;
   const ticketLines = tickets
     .map((t, idx) => {
       const tier = tierMap[t.tier_id];
@@ -107,11 +146,32 @@ async function sendTicketToCustomer({ order, tickets, tierMap, pdfPath }) {
     </div>
   `;
 
+  if (process.env.BREVO_API_KEY) {
+    try {
+      return await sendViaBrevo({
+        to: order.customer_email,
+        subject,
+        html,
+        attachmentPath: pdfPath,
+        attachmentName: `billet-${order.order_number}.pdf`,
+      });
+    } catch (err) {
+      console.error('[emailService] Erreur Brevo billet client:', err.response?.data || err.message);
+      return { sent: false, reason: err.response?.data?.message || err.message };
+    }
+  }
+
+  const transporter = getTransporter();
+  if (!transporter) {
+    console.warn('[emailService] Email non configuré — envoi du billet au client ignoré.');
+    return { sent: false, reason: 'email_not_configured' };
+  }
+
   try {
     await transporter.sendMail({
-      from,
+      from: getFromAddress(),
       to: order.customer_email,
-      subject: `🎟️ Votre billet Barbecue Party (${order.order_number})`,
+      subject,
       html,
       attachments: [
         {
@@ -122,7 +182,7 @@ async function sendTicketToCustomer({ order, tickets, tierMap, pdfPath }) {
     });
     return { sent: true };
   } catch (err) {
-    console.error('[emailService] Erreur envoi billet client:', err);
+    console.error('[emailService] Erreur SMTP billet client:', err.message);
     return { sent: false, reason: err.message };
   }
 }

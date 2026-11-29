@@ -115,4 +115,39 @@ function rejectOrder(orderNumber) {
   return Order.findById(order.id);
 }
 
-module.exports = { fulfillOrder, rejectOrder };
+/**
+ * Resend the PDF ticket email for an already PAID order.
+ */
+async function resendTicketEmail(orderNumber) {
+  const order = Order.findByOrderNumber(orderNumber);
+  if (!order) {
+    const err = new Error('Commande introuvable');
+    err.statusCode = 404;
+    throw err;
+  }
+  if (order.status !== 'PAID') {
+    const err = new Error('La commande doit être validée (PAID) avant de renvoyer le billet');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const tickets = Ticket.allByOrder(order.id);
+  const tierMap = {};
+  for (const t of tickets) {
+    if (!tierMap[t.tier_id]) {
+      tierMap[t.tier_id] = Tier.findById(t.tier_id);
+    }
+    t.qr_image = await require('qrcode').toDataURL(t.qr_token);
+  }
+
+  const pdfPath = await generateTicketPdf({ order, tickets, tierMap });
+  const emailResult = await sendTicketToCustomer({ order, tickets, tierMap, pdfPath });
+
+  return {
+    emailSent: emailResult.sent,
+    emailError: emailResult.reason || null,
+    order,
+  };
+}
+
+module.exports = { fulfillOrder, rejectOrder, resendTicketEmail };
