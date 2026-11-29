@@ -78,6 +78,7 @@ async function fulfillOrder(orderNumber) {
     tickets: generatedTickets,
     pdfPath,
     emailSent: emailResult.sent,
+    emailError: emailResult.reason || null,
   };
 }
 

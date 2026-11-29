@@ -86,6 +86,7 @@ router.post('/orders/:orderNumber/approve', async (req, res) => {
       success: true,
       already_paid: result.alreadyPaid,
       email_sent: result.emailSent,
+      email_error: result.emailError,
       order: result.order,
     });
   } catch (e) {

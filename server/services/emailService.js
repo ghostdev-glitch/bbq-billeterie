@@ -1,6 +1,12 @@
 const nodemailer = require('nodemailer');
 require('dotenv').config();
 
+function getFromAddress() {
+  const from = process.env.SMTP_FROM;
+  if (from && from.includes('@')) return from;
+  return process.env.SMTP_USER;
+}
+
 function getTransporter() {
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
@@ -11,6 +17,8 @@ function getTransporter() {
     host: SMTP_HOST,
     port: Number(SMTP_PORT) || 587,
     secure: Number(SMTP_PORT) === 465,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
     auth: {
       user: SMTP_USER,
       pass: SMTP_PASS,
@@ -32,7 +40,7 @@ async function notifyAdminNewOrder({ order, itemsSummary, approveUrl }) {
     return { sent: false, reason: 'smtp_not_configured' };
   }
 
-  const from = process.env.SMTP_FROM || process.env.SMTP_USER;
+  const from = getFromAddress();
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;background:#121212;color:#fff;padding:24px;border-radius:12px;">
       <h2 style="color:#FF5722;margin-top:0;">🔥 Nouvelle commande – Barbecue Party</h2>
@@ -77,7 +85,7 @@ async function sendTicketToCustomer({ order, tickets, tierMap, pdfPath }) {
     return { sent: false, reason: 'smtp_not_configured' };
   }
 
-  const from = process.env.SMTP_FROM || process.env.SMTP_USER;
+  const from = getFromAddress();
   const ticketLines = tickets
     .map((t, idx) => {
       const tier = tierMap[t.tier_id];
@@ -99,20 +107,24 @@ async function sendTicketToCustomer({ order, tickets, tierMap, pdfPath }) {
     </div>
   `;
 
-  await transporter.sendMail({
-    from,
-    to: order.customer_email,
-    subject: `🎟️ Votre billet Barbecue Party (${order.order_number})`,
-    html,
-    attachments: [
-      {
-        filename: `billet-${order.order_number}.pdf`,
-        path: pdfPath,
-      },
-    ],
-  });
-
-  return { sent: true };
+  try {
+    await transporter.sendMail({
+      from,
+      to: order.customer_email,
+      subject: `🎟️ Votre billet Barbecue Party (${order.order_number})`,
+      html,
+      attachments: [
+        {
+          filename: `billet-${order.order_number}.pdf`,
+          path: pdfPath,
+        },
+      ],
+    });
+    return { sent: true };
+  } catch (err) {
+    console.error('[emailService] Erreur envoi billet client:', err);
+    return { sent: false, reason: err.message };
+  }
 }
 
 module.exports = { notifyAdminNewOrder, sendTicketToCustomer };

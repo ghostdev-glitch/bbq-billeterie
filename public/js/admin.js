@@ -142,7 +142,7 @@ async function approveOrder(orderNumber) {
   if (data.success) {
     alert(data.email_sent
       ? `✅ Commande ${orderNumber} validée et billet envoyé par email !`
-      : `✅ Commande ${orderNumber} validée (configurez SMTP dans .env pour l'envoi automatique).`
+      : `✅ Commande ${orderNumber} validée, mais l'email n'a pas pu être envoyé (${data.email_error || 'SMTP non configuré'}).`
     );
     loadStats();
     loadOrders();
