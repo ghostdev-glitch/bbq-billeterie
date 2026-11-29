@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Espace Contrôleur — Barbecue Party</title>
+  <meta name="description" content="Espace de gestion et contrôle des billets pour la Barbecue Party." />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* ===== Espace Contrôleur ===== */
+    .ctrl-page {
+      min-height: 100vh;
+      padding: 100px 20px 60px;
+    }
+
+    .ctrl-container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    /* ---- Login overlay ---- */
+    .login-overlay {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: calc(100vh - 160px);
+    }
+    .login-card {
+      background: var(--dark-2);
+      border: 1px solid rgba(212,168,67,0.3);
+      border-radius: 24px;
+      padding: 48px 40px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .login-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at top, rgba(212,168,67,0.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .login-icon {
+      font-size: 3rem;
+      margin-bottom: 16px;
+    }
+    .login-card h1 {
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, var(--gold), #E8703A);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .login-card p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-bottom: 28px;
+    }
+    .login-input {
+      width: 100%;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      color: var(--text-primary);
+      padding: 14px 18px;
+      font-size: 1rem;
+      outline: none;
+      text-align: center;
+      letter-spacing: 3px;
+      margin-bottom: 16px;
+      transition: border-color 0.3s;
+      box-sizing: border-box;
+    }
+    .login-input:focus { border-color: var(--gold); }
+    .login-btn {
+      width: 100%;
+      padding: 16px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, var(--gold), #E8703A);
+      color: #000;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .login-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(212,168,67,0.4);
+    }
+
+    /* ---- Dashboard ---- */
+    .dashboard { display: none; }
+
+    .dashboard-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .dashboard-header h1 {
+      font-size: 1.8rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--gold), #E8703A);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .dashboard-header .header-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* ---- Stats cards ---- */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .stat-card {
+      background: var(--dark-2);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      transition: transform 0.3s;
+    }
+    .stat-card:hover { transform: translateY(-3px); }
+    .stat-card .stat-num {
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--gold);
+    }
+    .stat-card .stat-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-top: 4px;
+    }
+    .stat-card.green .stat-num { color: #22c55e; }
+    .stat-card.orange .stat-num { color: #fb923c; }
+    .stat-card.red .stat-num { color: #ef4444; }
+
+    /* ---- Search bar ---- */
+    .search-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .search-bar input {
+      flex: 1;
+      background: var(--dark-2);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      color: var(--text-primary);
+      padding: 12px 18px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.3s;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .search-bar input:focus { border-color: var(--gold); }
+    .search-bar input::placeholder { text-transform: none; letter-spacing: normal; }
+
+    /* ---- Tickets table ---- */
+    .table-wrapper {
+      background: var(--dark-2);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+    .table-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .table-header-row h2 {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    thead th {
+      padding: 12px 16px;
+      text-align: left;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      vertical-align: middle;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(255,255,255,0.02); }
+
+    .badge-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .badge-status.ok   { background: rgba(34,197,94,0.15);  color: #22c55e; }
+    .badge-status.used { background: rgba(251,191,36,0.15); color: #fbbf24; }
+
+    .badge-type {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .badge-type.vip  { background: linear-gradient(135deg,#FFD700,#FFA500); color:#000; }
+    .badge-type.std  { background: linear-gradient(135deg,var(--orange),#E8703A); color:#fff; }
+
+    .btn-row-validate {
+      padding: 6px 14px;
+      border-radius: 8px;
+      border: none;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s;
+      white-space: nowrap;
+    }
+    .btn-row-validate:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(34,197,94,0.35);
+    }
+    .btn-row-validate:disabled {
+      background: rgba(255,255,255,0.08);
+      color: var(--text-muted);
+      cursor: default;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* ---- Action buttons ---- */
+    .btn-action {
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: none;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-action.primary {
+      background: linear-gradient(135deg, var(--gold), #E8703A);
+      color: #000;
+    }
+    .btn-action.secondary {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: var(--text-primary);
+    }
+    .btn-action.danger {
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.2);
+      color: #ef4444;
+    }
+    .btn-action:hover { transform: translateY(-1px); }
+    .btn-action.primary:hover { box-shadow: 0 6px 20px rgba(212,168,67,0.4); }
+
+    /* ---- Empty state ---- */
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-muted);
+    }
+    .empty-state .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+
+    /* ---- Password change modal ---- */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .modal-overlay.visible { display: flex; }
+    .modal-card {
+      background: var(--dark-2);
+      border: 1px solid rgba(212,168,67,0.3);
+      border-radius: 20px;
+      padding: 36px;
+      max-width: 400px;
+      width: 90%;
+      text-align: center;
+    }
+    .modal-card h2 { margin-bottom: 20px; font-size: 1.3rem; }
+    .modal-card input {
+      width: 100%;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      color: var(--text-primary);
+      padding: 12px 16px;
+      font-size: 0.9rem;
+      outline: none;
+      margin-bottom: 12px;
+      box-sizing: border-box;
+      transition: border-color 0.3s;
+    }
+    .modal-card input:focus { border-color: var(--gold); }
+    .modal-actions { display: flex; gap: 10px; margin-top: 8px; }
+    .modal-actions button { flex: 1; }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      thead { display: none; }
+      tbody td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 14px;
+      }
+      tbody td::before {
+        content: attr(data-label);
+        font-size: 0.72rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+      tbody tr {
+        display: block;
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+        padding: 8px 0;
+      }
+      tbody tr:last-child { border-bottom: none; }
+      tbody td { border-bottom: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="particles-bg"></div>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <a href="index.html" class="nav-logo">
+      <img src="assets/logo.png" alt="Logo" />
+      <span class="nav-logo-text">Barbecue Party</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="verifier.html">🔍 Vérifier</a></li>
+      <li><a href="index.html">← Accueil</a></li>
+    </ul>
+  </nav>
+
+  <div class="ctrl-page">
+    <div class="ctrl-container">
+
+      <!-- ========== LOGIN FORM ========== -->
+      <div class="login-overlay" id="login-section">
+        <div class="login-card">
+          <div class="login-icon">🔐</div>
+          <h1>Espace Contrôleur</h1>
+          <p>Entrez le mot de passe pour accéder au tableau de bord de gestion des billets.</p>
+          <input type="password" class="login-input" id="login-pass" placeholder="••••••••"
+                 onkeydown="if(event.key==='Enter')loginController()" autofocus />
+          <button class="login-btn" onclick="loginController()">🔓 Accéder</button>
+        </div>
+      </div>
+
+      <!-- ========== DASHBOARD ========== -->
+      <div class="dashboard" id="dashboard">
+
+        <!-- Header -->
+        <div class="dashboard-header">
+          <div>
+            <div style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:2px; margin-bottom:4px;">Tableau de bord</div>
+            <h1>🔐 Espace Contrôleur</h1>
+          </div>
+          <div class="header-actions">
+            <button class="btn-action secondary" onclick="refreshData()">🔄 Actualiser</button>
+            <button class="btn-action secondary" onclick="showChangePass()">🔑 Mot de passe</button>
+            <button class="btn-action primary" onclick="TicketsDB.exportCSV()">📥 Export CSV</button>
+            <button class="btn-action danger" onclick="logout()">Déconnexion</button>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-num" id="stat-total">0</div>
+            <div class="stat-label">Billets vendus</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-num" id="stat-remaining">0</div>
+            <div class="stat-label">Non utilisés</div>
+          </div>
+          <div class="stat-card orange">
+            <div class="stat-num" id="stat-used">0</div>
+            <div class="stat-label">Entrées validées</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="stat-vip">0</div>
+            <div class="stat-label">Billets VIP</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-num" id="stat-revenue">0</div>
+            <div class="stat-label">Total FCFA</div>
+          </div>
+        </div>
+
+        <!-- Search + Table -->
+        <div class="search-bar">
+          <input type="text" id="search-input" placeholder="🔍 Rechercher par nom, code, téléphone..." oninput="filterTable()" />
+        </div>
+
+        <div class="table-wrapper">
+          <div class="table-header-row">
+            <h2>📋 Liste des billets</h2>
+            <span style="font-size:0.8rem; color:var(--text-muted);" id="count-label">0 billets</span>
+          </div>
+          <div style="overflow-x:auto;">
+            <table id="tickets-table">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Titulaire</th>
+                  <th>Type</th>
+                  <th>Téléphone</th>
+                  <th>Montant</th>
+                  <th>Date achat</th>
+                  <th>Statut</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="tickets-tbody">
+              </tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="empty-state" style="display:none;">
+            <div class="empty-icon">🎟️</div>
+            <p>Aucun billet enregistré pour le moment.</p>
+            <p style="font-size:0.8rem; margin-top:8px;">Les billets apparaissent ici dès que des clients valident leur paiement.</p>
+          </div>
+        </div>
+
+        <!-- Backup list info -->
+        <div style="background:rgba(212,168,67,0.07); border:1px solid rgba(212,168,67,0.2); border-radius:12px; padding:16px 20px; font-size:0.85rem; color:var(--text-muted);">
+          💡 <strong style="color:var(--gold);">Liste de secours :</strong>
+          Utilisez le bouton <strong>Export CSV</strong> pour télécharger une liste imprimable de tous les clients ayant payé, à conserver en cas de problème réseau le jour de l'événement.
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div class="modal-overlay" id="change-pass-modal">
+    <div class="modal-card">
+      <h2>🔑 Changer le mot de passe</h2>
+      <input type="password" id="new-pass-1" placeholder="Nouveau mot de passe" />
+      <input type="password" id="new-pass-2" placeholder="Confirmer le mot de passe" />
+      <div class="modal-actions">
+        <button class="btn-action secondary" onclick="closeChangePass()">Annuler</button>
+        <button class="btn-action primary" onclick="changePassword()">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">
+    <span class="toast-icon" id="toast-icon">ℹ️</span>
+    <span id="toast-msg">Message</span>
+  </div>
+
+  <!-- Firebase SDK (doit être chargé avant tickets-db.js) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/tickets-db.js"></script>
+  <script>
+    /* =========================================
+       controleur.js — inline
+       ========================================= */
+
+    // Particle background
+    (function initParticles() {
+      const container = document.getElementById('particles-bg');
+      if (!container) return;
+      const colors = ['#D4A843', '#E8703A', '#22c55e'];
+      for (let i = 0; i < 20; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        const size = Math.random() * 4 + 2;
+        p.style.cssText = `width:${size}px;height:${size}px;left:${Math.random()*100}%;background:${colors[Math.floor(Math.random()*colors.length)]};animation-duration:${Math.random()*15+10}s;animation-delay:${Math.random()*-20}s;`;
+        container.appendChild(p);
+      }
+    })();
+
+    function formatPrice(n) { return Number(n).toLocaleString('fr-FR'); }
+
+    function showToast(msg, icon = 'ℹ️', duration = 3000) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      toast.classList.add('visible');
+      setTimeout(() => toast.classList.remove('visible'), duration);
+    }
+
+    // ---- Auth ----
+    let isAuthenticated = false;
+
+    function loginController() {
+      const pass = document.getElementById('login-pass').value;
+      if (!pass) return;
+      if (TicketsDB.checkPassword(pass)) {
+        isAuthenticated = true;
+        document.getElementById('login-section').style.display = 'none';
+        document.getElementById('dashboard').style.display = 'block';
+        loadDashboard();
+        showToast('Bienvenue, contrôleur ! 👋', '✅', 2000);
+      } else {
+        showToast('Mot de passe incorrect ❌', '🚫');
+        const input = document.getElementById('login-pass');
+        input.style.borderColor = '#ef4444';
+        input.value = '';
+        setTimeout(() => input.style.borderColor = '', 2000);
+      }
+    }
+
+    function logout() {
+      isAuthenticated = false;
+      document.getElementById('dashboard').style.display = 'none';
+      document.getElementById('login-section').style.display = 'flex';
+      document.getElementById('login-pass').value = '';
+      showToast('Déconnecté', 'ℹ️', 2000);
+    }
+
+    // ---- Load dashboard data (temps réel via Firebase) ----
+    let allTickets = [];
+    let filteredTickets = [];
+    let unsubscribeListener = null;
+
+    function loadDashboard() {
+      // Indicateur de chargement
+      document.getElementById('count-label').textContent = 'Chargement...';
+
+      // Écoute en temps réel — se met à jour automatiquement !
+      if (unsubscribeListener) unsubscribeListener(); // stopper l'ancien listener
+      unsubscribeListener = TicketsDB.listenToTickets((db) => {
+        allTickets = Object.values(db);
+        computeStats(allTickets);
+        const q = document.getElementById('search-input').value.toLowerCase();
+        if (q) {
+          filterTable();
+        } else {
+          filteredTickets = [...allTickets];
+          renderTable(filteredTickets);
+        }
+      });
+    }
+
+    function refreshData() {
+      showToast('Données en temps réel — mise à jour automatique ⚡', '🔄', 2000);
+    }
+
+    function computeStats(tickets) {
+      const total   = tickets.length;
+      const used    = tickets.filter(t => t.used).length;
+      const remaining = total - used;
+      const vip     = tickets.filter(t => t.type === 'vip').length;
+      const revenue = tickets.reduce((sum, t) => sum + Number(t.total || 0), 0);
+
+      document.getElementById('stat-total').textContent     = total;
+      document.getElementById('stat-used').textContent      = used;
+      document.getElementById('stat-remaining').textContent = remaining;
+      document.getElementById('stat-vip').textContent       = vip;
+      document.getElementById('stat-revenue').textContent   = formatPrice(revenue);
+    }
+
+    // ---- Filter ----
+    function filterTable() {
+      const q = document.getElementById('search-input').value.toLowerCase();
+      filteredTickets = allTickets.filter(t => {
+        return (t.ticketNumber || '').toLowerCase().includes(q)
+          || (t.prenom || '').toLowerCase().includes(q)
+          || (t.nom || '').toLowerCase().includes(q)
+          || (t.phone || '').includes(q)
+          || (t.email || '').toLowerCase().includes(q);
+      });
+      renderTable(filteredTickets);
+    }
+
+    // ---- Render table ----
+    function renderTable(tickets) {
+      const tbody = document.getElementById('tickets-tbody');
+      const empty = document.getElementById('empty-state');
+      const countLabel = document.getElementById('count-label');
+
+      countLabel.textContent = tickets.length + ' billet' + (tickets.length > 1 ? 's' : '');
+
+      if (tickets.length === 0) {
+        tbody.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+      }
+      empty.style.display = 'none';
+
+      tbody.innerHTML = tickets.map(t => `
+        <tr id="row-${t.ticketNumber}">
+          <td data-label="Code">
+            <span style="font-family:'Courier New',monospace;font-size:0.8rem;color:var(--gold);letter-spacing:1px;">${t.ticketNumber}</span>
+          </td>
+          <td data-label="Titulaire">
+            <div style="font-weight:600;">${t.prenom} ${t.nom}</div>
+            <div style="font-size:0.75rem;color:var(--text-muted);">${t.email}</div>
+          </td>
+          <td data-label="Type">
+            <span class="badge-type ${t.type === 'vip' ? 'vip' : 'std'}">${t.typeName}${t.qty > 1 ? ' ×' + t.qty : ''}</span>
+          </td>
+          <td data-label="Téléphone">${t.phone}</td>
+          <td data-label="Montant" style="color:var(--gold);font-weight:600;">${formatPrice(t.total)} F</td>
+          <td data-label="Date achat" style="font-size:0.8rem;color:var(--text-muted);">${t.createdAt || t.paidAt || '—'}</td>
+          <td data-label="Statut">
+            ${t.used
+              ? `<span class="badge-status used">⚠️ Utilisé</span><div style="font-size:0.7rem;color:var(--text-muted);margin-top:3px;">${t.usedAt || ''}</div>`
+              : `<span class="badge-status ok">✅ Valide</span>`
+            }
+          </td>
+          <td data-label="Action">
+            <button class="btn-row-validate" id="btn-${t.ticketNumber}"
+              onclick="validateTicket('${t.ticketNumber}')"
+              ${t.used ? 'disabled' : ''}>
+              ${t.used ? 'Validé' : '✓ Valider'}
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // ---- Validate from table ----
+    async function validateTicket(code) {
+      if (!confirm(`Valider l'entrée pour le billet ${code} ?`)) return;
+      const success = await TicketsDB.markUsed(code);
+      if (success) {
+        showToast(`Entrée validée : ${code}`, '✅', 3000);
+        // Le tableau se mettra à jour automatiquement via onSnapshot
+      } else {
+        showToast('Erreur de validation', '❌');
+      }
+    }
+
+    // ---- Change password ----
+    function showChangePass() {
+      document.getElementById('change-pass-modal').classList.add('visible');
+    }
+    function closeChangePass() {
+      document.getElementById('change-pass-modal').classList.remove('visible');
+      document.getElementById('new-pass-1').value = '';
+      document.getElementById('new-pass-2').value = '';
+    }
+    function changePassword() {
+      const p1 = document.getElementById('new-pass-1').value;
+      const p2 = document.getElementById('new-pass-2').value;
+      if (!p1 || p1.length < 4) { showToast('Mot de passe trop court (min. 4 caractères)', '⚠️'); return; }
+      if (p1 !== p2) { showToast('Les mots de passe ne correspondent pas', '⚠️'); return; }
+      TicketsDB.setPassword(p1);
+      closeChangePass();
+      showToast('Mot de passe changé avec succès ✅', '🔑', 3000);
+    }
+
+    // ---- Init ----
+    document.addEventListener('DOMContentLoaded', () => {
+      const navbar = document.querySelector('.navbar');
+      if (navbar) {
+        window.addEventListener('scroll', () => {
+          navbar.style.background = window.scrollY > 60
+            ? 'rgba(10,10,10,0.97)'
+            : 'rgba(10,10,10,0.85)';
+        });
+      }
+      document.getElementById('login-pass').focus();
+
+      // Badge temps réel dans le header
+      const badge = document.createElement('span');
+      badge.style.cssText = 'font-size:0.7rem;background:rgba(34,197,94,0.15);color:#22c55e;border:1px solid rgba(34,197,94,0.3);padding:3px 10px;border-radius:20px;margin-left:12px;animation:pulse 2s infinite';
+      badge.textContent = '⚡ Temps réel';
+      document.querySelector('.dashboard-header h1').appendChild(badge);
+    });
+  </script>
+</body>
+</html>
