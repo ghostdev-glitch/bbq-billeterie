@@ -1,0 +1,118 @@
+const nodemailer = require('nodemailer');
+require('dotenv').config();
+
+function getTransporter() {
+  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
+  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
+    return null;
+  }
+
+  return nodemailer.createTransport({
+    host: SMTP_HOST,
+    port: Number(SMTP_PORT) || 587,
+    secure: Number(SMTP_PORT) === 465,
+    auth: {
+      user: SMTP_USER,
+      pass: SMTP_PASS,
+    },
+  });
+}
+
+/**
+ * Notify the organizer by email when a customer submits an order (PENDING).
+ * Includes a signed 1-click approval link to validate payment & send the ticket.
+ */
+async function notifyAdminNewOrder({ order, itemsSummary, approveUrl }) {
+  const adminEmail = process.env.ADMIN_EMAIL || 'diagnebarrisco@gmail.com';
+  const transporter = getTransporter();
+
+  if (!transporter || !adminEmail) {
+    console.warn('[emailService] SMTP ou ADMIN_EMAIL non configuré — notification admin ignorée.');
+    console.info(`[emailService] Lien de validation admin pour ${order.order_number} : ${approveUrl}`);
+    return { sent: false, reason: 'smtp_not_configured' };
+  }
+
+  const from = process.env.SMTP_FROM || process.env.SMTP_USER;
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;background:#121212;color:#fff;padding:24px;border-radius:12px;">
+      <h2 style="color:#FF5722;margin-top:0;">🔥 Nouvelle commande – Barbecue Party</h2>
+      <p>Un client vient de passer une commande. Vérifiez la réception du paiement avant de valider.</p>
+      <table style="width:100%;border-collapse:collapse;margin:16px 0;color:#fff;">
+        <tr><td style="padding:8px;border-bottom:1px solid #333;"><strong>Commande</strong></td><td style="padding:8px;border-bottom:1px solid #333;">${order.order_number}</td></tr>
+        <tr><td style="padding:8px;border-bottom:1px solid #333;"><strong>Client</strong></td><td style="padding:8px;border-bottom:1px solid #333;">${order.customer_name}</td></tr>
+        <tr><td style="padding:8px;border-bottom:1px solid #333;"><strong>Téléphone</strong></td><td style="padding:8px;border-bottom:1px solid #333;">${order.customer_phone}</td></tr>
+        <tr><td style="padding:8px;border-bottom:1px solid #333;"><strong>Email</strong></td><td style="padding:8px;border-bottom:1px solid #333;">${order.customer_email}</td></tr>
+        <tr><td style="padding:8px;border-bottom:1px solid #333;"><strong>Billets</strong></td><td style="padding:8px;border-bottom:1px solid #333;">${itemsSummary}</td></tr>
+        <tr><td style="padding:8px;border-bottom:1px solid #333;"><strong>Montant</strong></td><td style="padding:8px;border-bottom:1px solid #333;color:#FFB300;"><strong>${order.total_amount.toLocaleString('fr-FR')} FCFA</strong></td></tr>
+        <tr><td style="padding:8px;border-bottom:1px solid #333;"><strong>Méthode</strong></td><td style="padding:8px;border-bottom:1px solid #333;">${order.payment_provider}</td></tr>
+      </table>
+      <p style="margin-top:24px;text-align:center;">
+        <a href="${approveUrl}" style="background:#FF5722;color:#fff;text-decoration:none;padding:14px 24px;border-radius:8px;font-weight:bold;display:inline-block;">
+          ✅ Valider le paiement & Envoyer le billet au client
+        </a>
+      </p>
+      <p style="font-size:12px;color:#999;margin-top:20px;">
+        Ne cliquez sur ce bouton que si vous avez bien reçu les ${order.total_amount.toLocaleString('fr-FR')} FCFA sur votre compte ${order.payment_provider}.
+      </p>
+    </div>
+  `;
+
+  await transporter.sendMail({
+    from,
+    to: adminEmail,
+    subject: `🔥 Nouvelle commande ${order.order_number} (${order.total_amount} FCFA) – ${order.customer_name}`,
+    html,
+  });
+
+  return { sent: true };
+}
+
+/**
+ * Send the validated PDF ticket directly to the customer's email address.
+ */
+async function sendTicketToCustomer({ order, tickets, tierMap, pdfPath }) {
+  const transporter = getTransporter();
+  if (!transporter) {
+    console.warn('[emailService] SMTP non configuré — envoi du billet au client ignoré.');
+    return { sent: false, reason: 'smtp_not_configured' };
+  }
+
+  const from = process.env.SMTP_FROM || process.env.SMTP_USER;
+  const ticketLines = tickets
+    .map((t, idx) => {
+      const tier = tierMap[t.tier_id];
+      return `<li>Billet #${idx + 1} : <strong>${tier ? tier.name : 'Pass'}</strong></li>`;
+    })
+    .join('');
+
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;background:#121212;color:#fff;padding:24px;border-radius:12px;">
+      <h2 style="color:#FF5722;margin-top:0;">🎟️ Votre billet – Barbecue Party 2026</h2>
+      <p>Bonjour <strong>${order.customer_name}</strong>,</p>
+      <p>Votre paiement de <strong>${order.total_amount.toLocaleString('fr-FR')} FCFA</strong> a bien été confirmé !</p>
+      <p><strong>Détails de l'événement :</strong><br/>
+      📅 30 Novembre 2026 à partir de 20h00<br/>
+      🏨 Hotel Berges Du Sine · Dakar</p>
+      <ul>${ticketLines}</ul>
+      <p>Vous trouverez votre <strong>billet officiel en pièce jointe (PDF avec QR Code)</strong>. Présentez ce QR Code à l'entrée (valable pour 1 seule entrée).</p>
+      <p style="font-size:12px;color:#999;margin-top:24px;">Commande : ${order.order_number} — À très vite ! 🔥</p>
+    </div>
+  `;
+
+  await transporter.sendMail({
+    from,
+    to: order.customer_email,
+    subject: `🎟️ Votre billet Barbecue Party (${order.order_number})`,
+    html,
+    attachments: [
+      {
+        filename: `billet-${order.order_number}.pdf`,
+        path: pdfPath,
+      },
+    ],
+  });
+
+  return { sent: true };
+}
+
+module.exports = { notifyAdminNewOrder, sendTicketToCustomer };

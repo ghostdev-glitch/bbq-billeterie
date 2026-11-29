@@ -1,1 +1,10 @@
-node_modules/ 
+node_modules/
+.env
+*.db
+*.sqlite
+server/db/billeterie.db
+server/generated_tickets/
+server/orders_items/
+public/tickets/
+.DS_Store
+npm-debug.log

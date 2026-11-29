@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Barbecue Party 🔥 – 30 Novembre 2026 · Hotel Berges Du Sine</title>
+  <meta name="description" content="La soirée BBQ la plus chaude de Dakar. Billets disponibles en ligne – paiement Wave & Orange Money." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- LOADER -->
+  <div id="loader"><div class="loader-ring"></div></div>
+
+  <!-- NAV -->
+  <nav id="navbar">
+    <div class="nav-logo">🔥 BBQ Party</div>
+    <ul class="nav-links">
+      <li><a href="#programme">Programme</a></li>
+      <li><a href="#billets">Billets</a></li>
+      <li><a href="#billets" class="nav-cta">Réserver</a></li>
+    </ul>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-bg"></div>
+
+    <!-- Floating particles (injected by JS) -->
+    <div class="particles" id="particles"></div>
+
+    <div class="hero-content">
+      <!-- Badge live -->
+      <div class="hero-badge">
+        <span class="badge-dot"></span>
+        Places limitées · Billets en ligne
+      </div>
+
+      <!-- Title -->
+      <h1 class="hero-title">
+        <span class="line1">BARBECUE</span>
+        <span class="line2">PARTY 🔥</span>
+      </h1>
+
+      <!-- Tagline -->
+      <p class="hero-tagline">
+        La nuit des braises, des beats et des saveurs.<br/>
+        Rejoignez-nous pour une soirée inoubliable à Dakar.
+      </p>
+
+      <!-- Meta chips -->
+      <div class="hero-meta">
+        <div class="meta-chip"><span class="icon">📅</span> 30 Novembre 2026</div>
+        <div class="meta-chip"><span class="icon">🏨</span> Hotel Berges Du Sine</div>
+        <div class="meta-chip"><span class="icon">🌙</span> À partir de 20h00</div>
+        <div class="meta-chip"><span class="icon">👔</span> Smart Casual</div>
+      </div>
+
+      <!-- Countdown -->
+      <div class="countdown-wrapper">
+        <p class="countdown-label">L'événement commence dans</p>
+        <div class="countdown">
+          <div class="cd-block"><span class="cd-num" id="cd-d">00</span><span class="cd-label">Jours</span></div>
+          <div class="cd-block"><span class="cd-num" id="cd-h">00</span><span class="cd-label">Heures</span></div>
+          <div class="cd-block"><span class="cd-num" id="cd-m">00</span><span class="cd-label">Minutes</span></div>
+          <div class="cd-block"><span class="cd-num" id="cd-s">00</span><span class="cd-label">Secondes</span></div>
+        </div>
+      </div>
+
+      <!-- CTAs -->
+      <div class="hero-ctas">
+        <a href="#billets" class="btn-fire">🎟️ Acheter mon billet</a>
+        <a href="#programme" class="btn-outline">Voir le programme</a>
+      </div>
+    </div>
+
+    <!-- Scroll arrow -->
+    <div class="hero-scroll">
+      <span>Découvrir</span>
+      <div class="scroll-arrow">↓</div>
+    </div>
+  </section>
+
+  <!-- PROGRAMME -->
+  <section class="section programme reveal" id="programme">
+    <div class="section-header">
+      <span class="section-eyebrow">Ce soir-là</span>
+      <h2 class="section-title">Au programme</h2>
+      <p class="section-subtitle">Une nuit placée sous le signe du feu, des saveurs et de la fête.</p>
+    </div>
+    <div class="prog-grid">
+      <div class="prog-card reveal">
+        <div class="prog-icon">🥩</div>
+        <div class="prog-name">Grillades à volonté</div>
+        <div class="prog-desc">Viandes marinées, brochettes & spécialités grillées toute la nuit.</div>
+      </div>
+      <div class="prog-card reveal">
+        <div class="prog-icon">🎵</div>
+        <div class="prog-name">DJ Set</div>
+        <div class="prog-desc">Les meilleurs sons afro, R&B & mbalax pour enflammer la piste.</div>
+      </div>
+      <div class="prog-card reveal">
+        <div class="prog-icon">🍹</div>
+        <div class="prog-name">Cocktails & Boissons</div>
+        <div class="prog-desc">Bar ouvert avec cocktails signature, jus frais et sodas.</div>
+      </div>
+      <div class="prog-card reveal">
+        <div class="prog-icon">🌴</div>
+        <div class="prog-name">Ambiance Chill</div>
+        <div class="prog-desc">Espaces lounge, éclairage tamisé et vue sur le Sine.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BILLETS -->
+  <section class="section tickets-section" id="billets">
+    <div class="section-header">
+      <span class="section-eyebrow">Tarifs</span>
+      <h2 class="section-title">Choisissez votre pass</h2>
+      <p class="section-subtitle">Paiement sécurisé par Wave ou Orange Money. Billet envoyé par QR Code.</p>
+    </div>
+
+    <!-- Tier cards (injected by JS) -->
+    <div class="tiers" id="tiersContainer"></div>
+
+    <!-- Fallback static cards if JS / API unavailable -->
+    <noscript>
+      <div class="tiers">
+        <div class="tier-card">
+          <div class="tier-emoji">🎟️</div>
+          <div class="tier-name">Pass Simple (PV)</div>
+          <div class="tier-desc">Accès général à la soirée BBQ.</div>
+          <div class="tier-price">3 500 <span>FCFA</span></div>
+        </div>
+        <div class="tier-card featured">
+          <div class="tier-featured-badge">⭐ Populaire</div>
+          <div class="tier-emoji">🌟</div>
+          <div class="tier-name">Pass VIP (JJ)</div>
+          <div class="tier-desc">Grill + boissons premium + accès espace VIP.</div>
+          <div class="tier-price">4 000 <span>FCFA</span></div>
+        </div>
+      </div>
+    </noscript>
+    <!-- Subtotal sticky bar -->
+    <div class="subtotal-bar" id="subtotalBar">
+      <div>
+        <div class="subtotal-label">Total sélectionné</div>
+        <div class="subtotal-amount" id="totalAmount">0 FCFA</div>
+      </div>
+      <a href="#commande" class="btn-fire">Continuer →</a>
+    </div>
+  </section>
+
+  <!-- COMMANDE + PAIEMENT -->
+  <section class="section form-section" id="commande">
+    <div class="section-header">
+      <span class="section-eyebrow">Paiement</span>
+      <h2 class="section-title">Finaliser la commande</h2>
+    </div>
+    <div class="form-card reveal">
+      <form id="orderForm" novalidate>
+
+        <div class="form-group">
+          <label for="customer_name">👤 Nom complet</label>
+          <input type="text" id="customer_name" name="customer_name" placeholder="Ex : Moussa Diallo" required />
+        </div>
+
+        <div class="form-group">
+          <label for="customer_phone">📱 Numéro de téléphone</label>
+          <input type="tel" id="customer_phone" name="customer_phone" placeholder="+221XXXXXXXXX" required />
+        </div>
+
+        <div class="form-group">
+          <label for="customer_email">📧 Adresse email</label>
+          <input type="email" id="customer_email" name="customer_email" placeholder="exemple@email.com" required />
+        </div>
+
+        <!-- Order summary -->
+        <div class="order-summary" id="orderSummary" style="display:none">
+          <div class="order-summary-title">Récapitulatif</div>
+          <div id="summaryRows"></div>
+          <div class="summary-total">
+            <span>Total</span>
+            <span id="summaryTotal">0 FCFA</span>
+          </div>
+        </div>
+
+        <!-- Payment method -->
+        <div style="margin-top:1.4rem">
+          <div style="font-size:.85rem;color:var(--muted);margin-bottom:.8rem;font-weight:500;">💳 Méthode de paiement</div>
+          <div class="payment-methods">
+            <div>
+              <input type="radio" name="provider" id="wave" value="WAVE" class="payment-option" required />
+              <label for="wave" class="payment-label wave-label">
+                <span class="pay-icon">🌊</span>
+                Wave
+              </label>
+            </div>
+            <div>
+              <input type="radio" name="provider" id="om" value="ORANGE_MONEY" class="payment-option" />
+              <label for="om" class="payment-label om-label">
+                <span class="pay-icon">🟠</span>
+                Orange Money
+              </label>
+            </div>
+          </div>
+          <div id="paymentDetails" class="order-summary" style="display:none;margin-top:1rem;"></div>
+        </div>
+
+        <div id="formMsg" class="form-msg"></div>
+
+        <button type="submit" class="btn-fire" style="margin-top:1.6rem;width:100%;font-size:1.1rem;padding:1rem;">
+          🔥 Payer et obtenir mon billet
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <strong>🔥 Barbecue Party 2026</strong><br/>
+    Hotel Berges Du Sine · Dakar, Sénégal<br/>
+    <span style="font-size:.8rem;opacity:.6;margin-top:.4rem;display:block;">Paiement sécurisé via Wave & Orange Money</span>
+  </footer>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

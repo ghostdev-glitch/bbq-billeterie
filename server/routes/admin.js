@@ -1,0 +1,106 @@
+const express = require('express');
+const router = express.Router();
+const Order = require('../models/Order');
+const Ticket = require('../models/Ticket');
+const Tier = require('../models/Tier');
+const hmac = require('../utils/hmac');
+const { fulfillOrder, rejectOrder } = require('../services/orderFulfillmentService');
+
+function requireAdminPin(req, res, next) {
+  const expectedPin = process.env.ADMIN_PIN || '1234';
+  const providedPin = req.headers['x-admin-pin'] || req.query.pin;
+  if (providedPin !== expectedPin) {
+    return res.status(401).json({ success: false, message: 'PIN administrateur invalide' });
+  }
+  next();
+}
+
+// GET /api/admin/approve?order=...&sig=... – 1-click signed email approval link
+router.get('/approve', async (req, res) => {
+  try {
+    const { order: orderNumber, sig } = req.query;
+    if (!orderNumber || !hmac.verify({ action: 'approve', orderNumber }, sig)) {
+      return res.status(403).send('<h2>❌ Lien de validation invalide ou expiré.</h2>');
+    }
+
+    const result = await fulfillOrder(orderNumber);
+    if (result.alreadyPaid) {
+      return res.send(`<h2>ℹ️ La commande ${orderNumber} a déjà été validée.</h2>`);
+    }
+
+    const emailNote = result.emailSent
+      ? `Le billet PDF a été envoyé par email à <strong>${result.order.customer_email}</strong>.`
+      : `Commande validée (configurez SMTP dans .env pour l'envoi automatique par email).`;
+
+    res.send(`
+      <div style="font-family:sans-serif;max-width:520px;margin:60px auto;padding:24px;background:#121212;color:#fff;border-radius:12px;text-align:center;">
+        <h2 style="color:#4caf50;">✅ Paiement validé !</h2>
+        <p>Commande : <strong>${orderNumber}</strong></p>
+        <p>${emailNote}</p>
+      </div>
+    `);
+  } catch (e) {
+    console.error(e);
+    res.status(500).send(`<h2>❌ Erreur : ${e.message}</h2>`);
+  }
+});
+
+// Protect all other admin endpoints with ADMIN_PIN
+router.use(requireAdminPin);
+
+// GET /api/admin/stats – real-time metrics for the organizer dashboard
+router.get('/stats', (req, res) => {
+  const totalRevenue = Order.all()
+    .filter(o => o.status === 'PAID')
+    .reduce((sum, o) => sum + o.total_amount, 0);
+
+  const totalTicketsSold = Ticket.all().length;
+
+  const tierStats = Tier.all().map(t => ({
+    tier_id: t.id,
+    name: t.name,
+    sold: t.sold_quantity,
+    total: t.total_quantity,
+    remaining: t.total_quantity - t.sold_quantity - t.reserved_quantity,
+  }));
+
+  res.json({
+    success: true,
+    totalRevenue,
+    totalTicketsSold,
+    tierStats,
+  });
+});
+
+// GET /api/admin/orders – list all orders for the dashboard
+router.get('/orders', (req, res) => {
+  const orders = Order.all();
+  res.json({ success: true, orders });
+});
+
+// POST /api/admin/orders/:orderNumber/approve – validate payment and email ticket
+router.post('/orders/:orderNumber/approve', async (req, res) => {
+  try {
+    const result = await fulfillOrder(req.params.orderNumber);
+    res.json({
+      success: true,
+      already_paid: result.alreadyPaid,
+      email_sent: result.emailSent,
+      order: result.order,
+    });
+  } catch (e) {
+    res.status(e.statusCode || 500).json({ success: false, message: e.message });
+  }
+});
+
+// POST /api/admin/orders/:orderNumber/reject – reject pending order & release stock
+router.post('/orders/:orderNumber/reject', (req, res) => {
+  try {
+    const order = rejectOrder(req.params.orderNumber);
+    res.json({ success: true, order });
+  } catch (e) {
+    res.status(e.statusCode || 500).json({ success: false, message: e.message });
+  }
+});
+
+module.exports = router;

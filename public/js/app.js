@@ -1,0 +1,293 @@
+/* ============================================
+   app.js – Page d'accueil Barbecue Party
+   ============================================ */
+
+/* ── Loader ── */
+window.addEventListener('load', () => {
+  setTimeout(() => document.getElementById('loader').classList.add('hide'), 600);
+});
+
+/* ── Nav scroll effect ── */
+window.addEventListener('scroll', () => {
+  document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 60);
+});
+
+/* ── Animated particles in hero ── */
+(function spawnParticles() {
+  const container = document.getElementById('particles');
+  if (!container) return;
+  for (let i = 0; i < 22; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random() * 10 + 4;
+    p.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random() * 100}%;
+      bottom:${Math.random() * -20}%;
+      animation-duration:${Math.random() * 10 + 8}s;
+      animation-delay:${Math.random() * 6}s;
+    `;
+    container.appendChild(p);
+  }
+})();
+
+/* ── Countdown ── */
+(function countdown() {
+  const target = new Date('2026-11-30T20:00:00Z').getTime();
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function update() {
+    const diff = target - Date.now();
+    if (diff <= 0) {
+      ['cd-d','cd-h','cd-m','cd-s'].forEach(id => document.getElementById(id).textContent = '00');
+      const label = document.querySelector('.countdown-label');
+      if (label) label.textContent = "🔥 L'événement a commencé !";
+      return;
+    }
+    document.getElementById('cd-d').textContent = pad(Math.floor(diff / 86400000));
+    document.getElementById('cd-h').textContent = pad(Math.floor((diff % 86400000) / 3600000));
+    document.getElementById('cd-m').textContent = pad(Math.floor((diff % 3600000) / 60000));
+    document.getElementById('cd-s').textContent = pad(Math.floor((diff % 60000) / 1000));
+  }
+  update();
+  setInterval(update, 1000);
+})();
+
+/* ── Scroll reveal ── */
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+/* ══════════════════════════════════
+   TICKET TIERS
+══════════════════════════════════ */
+
+// In‑memory fallback tiers (used if the API is down)
+const FALLBACK_TIERS = [
+  { id: 1, name: 'Pass Simple (PV)', description: 'Accès général à la soirée BBQ.', price_fcfa: 3500, available: 200, emoji: '🎟️', featured: false },
+  { id: 2, name: 'Pass VIP (JJ)',     description: 'Grill + boissons premium + espace VIP.', price_fcfa: 4000, available: 100, emoji: '🌟', featured: true  },
+];
+
+let tiers = [];
+let selected = {}; // { tierId: quantity }
+
+async function fetchTiers() {
+  try {
+    const res  = await fetch('/api/tiers');
+    const data = await res.json();
+    if (data.success && data.tiers.length > 0) {
+      return data.tiers.map((t, i) => ({
+        ...t,
+        emoji: i === 0 ? '🎟️' : '🌟',
+        featured: i === 1,
+      }));
+    }
+  } catch (_) {}
+  return FALLBACK_TIERS;
+}
+
+function renderTierCard(tier) {
+  const card = document.createElement('div');
+  card.className = `tier-card${tier.featured ? ' featured' : ''} reveal`;
+  card.innerHTML = `
+    ${tier.featured ? '<div class="tier-featured-badge">⭐ Populaire</div>' : ''}
+    <div class="tier-emoji">${tier.emoji}</div>
+    <div class="tier-name">${tier.name}</div>
+    <div class="tier-desc">${tier.description || ''}</div>
+    <div class="tier-price">${tier.price_fcfa.toLocaleString('fr-FR')} <span>FCFA / pers.</span></div>
+    <div class="tier-counter">
+      <button class="counter-btn decr" data-id="${tier.id}">−</button>
+      <span class="counter-qty" id="qty-${tier.id}">0</span>
+      <button class="counter-btn incr" data-id="${tier.id}">+</button>
+    </div>
+    <div class="tier-remain"><span class="remain-dot"></span>${tier.available} places restantes</div>
+  `;
+  return card;
+}
+
+function getSubtotal() {
+  let total = 0;
+  for (const [id, qty] of Object.entries(selected)) {
+    const t = tiers.find(t => t.id == id);
+    if (t) total += t.price_fcfa * qty;
+  }
+  return total;
+}
+
+function updateUI() {
+  const total = getSubtotal();
+  const bar   = document.getElementById('subtotalBar');
+  document.getElementById('totalAmount').textContent = total.toLocaleString('fr-FR') + ' FCFA';
+
+  // Show/hide sticky bar
+  const hasItems = Object.values(selected).some(q => q > 0);
+  bar.classList.toggle('visible', hasItems);
+
+  // Update summary inside form
+  const summaryDiv = document.getElementById('orderSummary');
+  const rowsDiv    = document.getElementById('summaryRows');
+  const totalSpan  = document.getElementById('summaryTotal');
+  if (hasItems) {
+    summaryDiv.style.display = 'block';
+    rowsDiv.innerHTML = Object.entries(selected)
+      .filter(([,q]) => q > 0)
+      .map(([id, qty]) => {
+        const t = tiers.find(t => t.id == id);
+        return `<div class="summary-row"><span>${qty}× ${t.name}</span><span>${(t.price_fcfa*qty).toLocaleString('fr-FR')} FCFA</span></div>`;
+      }).join('');
+    totalSpan.textContent = total.toLocaleString('fr-FR') + ' FCFA';
+  } else {
+    summaryDiv.style.display = 'none';
+  }
+}
+
+async function initTiers() {
+  tiers = await fetchTiers();
+  const container = document.getElementById('tiersContainer');
+  container.innerHTML = '';
+  tiers.forEach(tier => {
+    selected[tier.id] = 0;
+    const card = renderTierCard(tier);
+    container.appendChild(card);
+  });
+
+  // Re‑observe new cards
+  container.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // Counter buttons
+  container.addEventListener('click', e => {
+    const btn = e.target.closest('.counter-btn');
+    if (!btn) return;
+    const tierId = btn.dataset.id;
+    const tier   = tiers.find(t => t.id == tierId);
+    let qty = selected[tierId] || 0;
+    if (btn.classList.contains('incr')) {
+      if (qty < (tier?.available || 99)) qty++;
+    } else {
+      if (qty > 0) qty--;
+    }
+    selected[tierId] = qty;
+    document.getElementById(`qty-${tierId}`).textContent = qty;
+    updateUI();
+  });
+}
+initTiers();
+
+/* ══════════════════════════════════
+   PAYMENT METHOD DETAILS
+══════════════════════════════════ */
+document.querySelectorAll('input[name="provider"]').forEach(radio => {
+  radio.addEventListener('change', () => {
+    const detailsEl = document.getElementById('paymentDetails');
+    if (!detailsEl) return;
+    detailsEl.style.display = 'block';
+    if (radio.value === 'WAVE') {
+      detailsEl.innerHTML = `
+        <div class="order-summary-title" style="color:var(--wave-blue)">🌊 Paiement Wave</div>
+        <p style="font-size:.88rem;color:var(--muted);line-height:1.5;">
+          Vous allez être redirigé vers la page sécurisée <strong>Wave</strong> pour régler votre commande.
+        </p>
+      `;
+    } else if (radio.value === 'ORANGE_MONEY') {
+      detailsEl.innerHTML = `
+        <div class="order-summary-title" style="color:var(--om-orange)">🟠 Paiement Orange Money</div>
+        <p style="font-size:.88rem;color:var(--muted);line-height:1.5;">
+          Effectuez votre transfert Orange Money vers le numéro :
+          <strong style="color:var(--white);font-size:1rem;">+221 77 833 24 12</strong>
+        </p>
+      `;
+    }
+  });
+});
+
+/* ══════════════════════════════════
+   ORDER FORM SUBMISSION
+══════════════════════════════════ */
+document.getElementById('orderForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target;
+  const msgEl = document.getElementById('formMsg');
+  msgEl.className = 'form-msg';
+  msgEl.textContent = '';
+
+  const items = Object.entries(selected)
+    .filter(([,qty]) => qty > 0)
+    .map(([tier_id, quantity]) => ({ tier_id: parseInt(tier_id), quantity }));
+
+  if (items.length === 0) {
+    msgEl.className = 'form-msg error';
+    msgEl.textContent = '⚠️ Veuillez sélectionner au moins un billet avant de continuer.';
+    return;
+  }
+
+  const selectedProvider = form.querySelector('input[name="provider"]:checked');
+  if (!selectedProvider) {
+    msgEl.className = 'form-msg error';
+    msgEl.textContent = '⚠️ Veuillez choisir une méthode de paiement (Wave ou Orange Money).';
+    return;
+  }
+
+  const submitBtn = form.querySelector('button[type=submit]');
+  submitBtn.textContent = '⏳ Traitement en cours…';
+  submitBtn.disabled = true;
+
+  const payload = {
+    customer_name:  form.customer_name.value.trim(),
+    customer_phone: form.customer_phone.value.trim(),
+    customer_email: form.customer_email.value.trim(),
+    provider:       selectedProvider.value,
+    items,
+  };
+
+  try {
+    const res  = await fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      msgEl.className = 'form-msg success';
+      if (data.payment_url) {
+        msgEl.innerHTML = `
+          ✅ Commande <strong>${data.order_number}</strong> créée !<br/>
+          Redirection vers <strong>Wave</strong>…
+          <div style="margin-top:.6rem;">
+            <a href="${data.payment_url}" class="btn-fire" style="display:inline-block;padding:.5rem 1.1rem;font-size:.88rem;text-decoration:none;">
+              🌊 Ouvrir Wave maintenant
+            </a>
+          </div>
+        `;
+        setTimeout(() => { window.location.href = data.payment_url; }, 1200);
+      } else {
+        const omPhone = data.payment_instructions?.phone || '+221778332412';
+        const amountFmt = (data.total_amount || getSubtotal()).toLocaleString('fr-FR');
+        msgEl.innerHTML = `
+          ✅ Commande <strong>${data.order_number}</strong> enregistrée !<br/>
+          <div style="margin-top:.6rem;line-height:1.6;">
+            Envoyez <strong>${amountFmt} FCFA</strong> via <strong>Orange Money</strong> au numéro :<br/>
+            <strong style="font-size:1.1rem;color:#fff;">${omPhone}</strong>
+            <button type="button" onclick="navigator.clipboard?.writeText('${omPhone}')" style="margin-left:.5rem;padding:.2rem .6rem;border-radius:6px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;cursor:pointer;">
+              📋 Copier
+            </button>
+          </div>
+          <div style="margin-top:.8rem;">
+            <a href="ticket.html?order=${encodeURIComponent(data.order_number)}" class="btn-fire" style="display:inline-block;padding:.5rem 1.1rem;font-size:.88rem;text-decoration:none;">
+              🎟️ Voir le statut de mon billet
+            </a>
+          </div>
+        `;
+        submitBtn.textContent = '🔥 Payer et obtenir mon billet';
+        submitBtn.disabled = false;
+      }
+    } else {
+      throw new Error(data.message || 'Erreur serveur');
+    }
+  } catch (err) {
+    msgEl.className = 'form-msg error';
+    msgEl.textContent = '❌ ' + (err.message || 'Une erreur est survenue. Réessayez.');
+    submitBtn.textContent = '🔥 Payer et obtenir mon billet';
+    submitBtn.disabled = false;
+  }
+});

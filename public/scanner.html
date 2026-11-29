@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scanner – Barbecue Party 🔥</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/minified/html5-qrcode.min.js"></script>
+</head>
+<body>
+
+  <div id="loader"><div class="loader-ring"></div></div>
+
+  <nav id="navbar">
+    <div class="nav-logo">🔥 Contrôle d'accès</div>
+  </nav>
+
+  <div class="scanner-wrapper">
+    <div class="section-header" style="margin-bottom:1.5rem;">
+      <span class="section-eyebrow">Agents · Entrée</span>
+      <h2 class="section-title">Scanner les billets</h2>
+      <p class="section-subtitle">Pointez la caméra sur le QR Code du participant.</p>
+    </div>
+
+    <div id="reader"></div>
+
+    <div id="result">
+      <span class="result-icon" id="resultIcon"></span>
+      <div id="resultText"></div>
+    </div>
+
+    <button class="btn-outline" id="resetBtn" style="margin-top:1.4rem;display:none;" onclick="resetScanner()">
+      🔄 Scanner un autre billet
+    </button>
+  </div>
+
+  <script src="js/scanner.js"></script>
+</body>
+</html>

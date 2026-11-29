@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard – Barbecue Party 🔥</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <div id="loader"><div class="loader-ring"></div></div>
+
+  <nav id="navbar">
+    <div class="nav-logo">🔥 BBQ Party · Admin</div>
+    <ul class="nav-links">
+      <li><a href="index.html">← Site public</a></li>
+      <li><a href="scanner.html">Scanner</a></li>
+    </ul>
+  </nav>
+
+  <div class="admin-wrapper">
+    <!-- Stats KPIs -->
+    <div class="section-header" style="text-align:left;margin-bottom:2rem;">
+      <span class="section-eyebrow">Tableau de bord</span>
+      <h2 class="section-title">Vue en temps réel</h2>
+    </div>
+
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card"><div class="stat-label">Revenu total</div><div class="stat-value" id="kpi-revenue">—</div></div>
+      <div class="stat-card"><div class="stat-label">Billets vendus</div><div class="stat-value" id="kpi-tickets">—</div></div>
+      <div class="stat-card"><div class="stat-label">Commandes payées</div><div class="stat-value" id="kpi-orders">—</div></div>
+      <div class="stat-card"><div class="stat-label">Prochaine mise à jour</div><div class="stat-value" id="kpi-refresh" style="font-size:1.2rem">—</div></div>
+    </div>
+
+    <!-- Tier breakdown -->
+    <div class="section-header" style="text-align:left;margin:3rem 0 1rem;">
+      <h3 style="font-family:'Montserrat',sans-serif;font-size:1.3rem;">Répartition par catégorie</h3>
+    </div>
+    <div id="tierTable"></div>
+
+    <!-- Orders list -->
+    <div class="section-header" style="text-align:left;margin:3rem 0 1rem;">
+      <h3 style="font-family:'Montserrat',sans-serif;font-size:1.3rem;">Dernières commandes</h3>
+    </div>
+    <div id="ordersTable"></div>
+  </div>
+
+  <footer>
+    <strong>🔥 Barbecue Party 2026</strong> · Dashboard organisateur
+  </footer>
+
+  <script src="js/admin.js"></script>
+</body>
+</html>
