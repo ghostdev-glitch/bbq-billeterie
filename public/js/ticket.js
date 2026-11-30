@@ -40,8 +40,8 @@ async function loadTicket() {
       }
 
       container.innerHTML = pendingCard(data.order);
-      if (attempts < 40) {
-        setTimeout(poll, 5000);
+      if (attempts < 600) {
+        setTimeout(poll, 3000);
       }
     } catch (_) {
       container.innerHTML = errorCard('Erreur réseau. Veuillez réessayer.');
@@ -54,14 +54,14 @@ function renderPaidConfirmation(container, order) {
   container.innerHTML = `
     <div class="ticket-card" style="animation:fadeUp .7s ease both">
       <div class="ticket-top">
-        <h2>✅ Paiement validé !</h2>
+        <h2>✅ Ticket validé !</h2>
         <p>Barbecue Party · 30 Novembre 2026</p>
       </div>
       <div class="ticket-body" style="text-align:center;">
-        <div style="font-size:3rem;margin-bottom:.8rem;">📧</div>
-        <h3 style="font-family:'Montserrat',sans-serif;margin-bottom:.6rem;">Billet envoyé par email</h3>
+        <div style="font-size:3rem;margin-bottom:.8rem;">🎟️</div>
+        <h3 style="font-family:'Montserrat',sans-serif;margin-bottom:.6rem;">Votre billet est prêt</h3>
         <p style="color:var(--muted);line-height:1.6;margin-bottom:1.4rem;">
-          Votre billet officiel PDF (avec QR Code unique) vient d'être envoyé à :<br/>
+          Votre billet officiel (avec QR Code unique) a été envoyé par email à :<br/>
           <strong style="color:var(--white)">${order.customer_email}</strong>
         </p>
         <div class="ticket-info-row">
@@ -76,8 +76,13 @@ function renderPaidConfirmation(container, order) {
           <span class="info-label">Montant</span>
           <span class="info-value">${order.total_amount.toLocaleString('fr-FR')} FCFA</span>
         </div>
-        <p style="font-size:.8rem;color:var(--muted);margin-top:1.2rem;">
-          Pensez à vérifier vos courriers indésirables (spam) si vous ne le voyez pas.
+        <div style="margin-top:1.5rem;">
+          <a href="index.html#tickets" class="btn-fire" style="display:inline-block;text-decoration:none;padding:.75rem 1.5rem;">
+            🎟️ Effectuer une autre commande
+          </a>
+        </div>
+        <p style="font-size:.8rem;color:var(--muted);margin-top:1.1rem;">
+          Pensez à vérifier vos courriers indésirables (spam) si vous ne voyez pas l'email.
         </p>
       </div>
     </div>

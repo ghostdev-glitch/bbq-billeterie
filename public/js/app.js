@@ -200,6 +200,110 @@ document.querySelectorAll('input[name="provider"]').forEach(radio => {
   });
 });
 
+let orderPollTimer = null;
+
+function startOrderStatusPolling(orderNumber) {
+  if (!orderNumber) return;
+  sessionStorage.setItem('bbq_pending_order', orderNumber);
+  if (orderPollTimer) clearTimeout(orderPollTimer);
+
+  let attempts = 0;
+  const poll = async () => {
+    attempts++;
+    try {
+      const res = await fetch(`/api/orders/${encodeURIComponent(orderNumber)}`);
+      const data = await res.json();
+      if (!data.success || !data.order) return;
+
+      if (data.order.status === 'PAID') {
+        sessionStorage.removeItem('bbq_pending_order');
+        showValidatedTicketOnCheckout(data.order);
+        return;
+      }
+
+      if (data.order.status === 'FAILED') {
+        sessionStorage.removeItem('bbq_pending_order');
+        const msgEl = document.getElementById('formMsg');
+        msgEl.className = 'form-msg error';
+        msgEl.innerHTML = `
+          ❌ Le paiement de la commande <strong>${orderNumber}</strong> n'a pas été validé.
+          <div style="margin-top:.8rem;">
+            <button type="button" onclick="resetOrderForNewPurchase()" class="btn-fire" style="padding:.55rem 1.2rem;font-size:.9rem;">
+              🔄 Effectuer une nouvelle commande
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      if (attempts < 600) {
+        orderPollTimer = setTimeout(poll, 3000);
+      }
+    } catch (_) {
+      if (attempts < 600) {
+        orderPollTimer = setTimeout(poll, 4000);
+      }
+    }
+  };
+
+  orderPollTimer = setTimeout(poll, 3000);
+}
+
+function showValidatedTicketOnCheckout(order) {
+  const msgEl = document.getElementById('formMsg');
+  const submitBtn = document.querySelector('#orderForm button[type="submit"]');
+  if (submitBtn) {
+    submitBtn.textContent = '🔥 Payer et obtenir mon billet';
+    submitBtn.disabled = false;
+  }
+
+  // Refresh available ticket quantities
+  selected = {};
+  updateCart();
+  loadTiers();
+
+  msgEl.className = 'form-msg success';
+  msgEl.innerHTML = `
+    <div style="text-align:center;padding:.4rem 0;">
+      <div style="font-size:1.35rem;font-weight:800;margin-bottom:.35rem;">✅ Ticket validé !</div>
+      <div style="font-size:.92rem;line-height:1.5;">
+        Commande <strong>${order.order_number}</strong> confirmée pour <strong>${order.customer_name}</strong>.<br/>
+        Votre billet avec QR Code a été envoyé par email (<strong>${order.customer_email}</strong>) et est prêt pour WhatsApp.
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin-top:1rem;">
+        <button type="button" onclick="resetOrderForNewPurchase()" class="btn-fire" style="padding:.65rem 1.3rem;font-size:.92rem;">
+          🎟️ Effectuer une autre commande
+        </button>
+        <a href="ticket.html?order=${encodeURIComponent(order.order_number)}" class="btn-outline" style="padding:.6rem 1.1rem;font-size:.88rem;text-decoration:none;">
+          📄 Voir le récapitulatif
+        </a>
+      </div>
+    </div>
+  `;
+  msgEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function resetOrderForNewPurchase() {
+  if (orderPollTimer) clearTimeout(orderPollTimer);
+  sessionStorage.removeItem('bbq_pending_order');
+  selected = {};
+  updateCart();
+  document.getElementById('orderForm').reset();
+  const msgEl = document.getElementById('formMsg');
+  msgEl.className = 'form-msg';
+  msgEl.innerHTML = '';
+  loadTiers();
+  document.getElementById('tickets')?.scrollIntoView({ behavior: 'smooth' });
+}
+
+// Resume polling if customer returns to the purchase page with a pending order
+window.addEventListener('load', () => {
+  const pendingOrder = sessionStorage.getItem('bbq_pending_order');
+  if (pendingOrder) {
+    startOrderStatusPolling(pendingOrder);
+  }
+});
+
 /* ══════════════════════════════════
    ORDER FORM SUBMISSION
 ══════════════════════════════════ */
@@ -249,17 +353,20 @@ document.getElementById('orderForm').addEventListener('submit', async e => {
 
     if (data.success) {
       msgEl.className = 'form-msg success';
+      startOrderStatusPolling(data.order_number);
+
       if (data.payment_url) {
         msgEl.innerHTML = `
           ✅ Commande <strong>${data.order_number}</strong> créée !<br/>
-          Redirection vers <strong>Wave</strong>…
-          <div style="margin-top:.6rem;">
-            <a href="${data.payment_url}" class="btn-fire" style="display:inline-block;padding:.5rem 1.1rem;font-size:.88rem;text-decoration:none;">
+          <span style="font-size:.88rem;opacity:.9;">⏳ Cette page affichera automatiquement <strong>« Ticket validé »</strong> dès que votre paiement sera confirmé.</span>
+          <div style="margin-top:.7rem;display:flex;flex-wrap:wrap;gap:.5rem;">
+            <a href="${data.payment_url}" target="_blank" rel="noopener" class="btn-fire" style="display:inline-block;padding:.5rem 1.1rem;font-size:.88rem;text-decoration:none;">
               🌊 Ouvrir Wave maintenant
             </a>
           </div>
         `;
-        setTimeout(() => { window.location.href = data.payment_url; }, 1200);
+        submitBtn.textContent = '🔥 Payer et obtenir mon billet';
+        submitBtn.disabled = false;
       } else {
         const omPhone = data.payment_instructions?.phone || '+221778332412';
         const amountFmt = (data.total_amount || getSubtotal()).toLocaleString('fr-FR');
@@ -272,9 +379,12 @@ document.getElementById('orderForm').addEventListener('submit', async e => {
               📋 Copier
             </button>
           </div>
+          <div style="margin-top:.6rem;font-size:.86rem;opacity:.9;">
+            ⏳ En attente de validation… Cette page affichera automatiquement <strong>« Ticket validé »</strong> dès confirmation.
+          </div>
           <div style="margin-top:.8rem;">
-            <a href="ticket.html?order=${encodeURIComponent(data.order_number)}" class="btn-fire" style="display:inline-block;padding:.5rem 1.1rem;font-size:.88rem;text-decoration:none;">
-              🎟️ Voir le statut de mon billet
+            <a href="ticket.html?order=${encodeURIComponent(data.order_number)}" class="btn-outline" style="display:inline-block;padding:.5rem 1.1rem;font-size:.86rem;text-decoration:none;">
+              🎟️ Suivre mon billet sur une page dédiée
             </a>
           </div>
         `;
