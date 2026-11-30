@@ -83,6 +83,15 @@ async function onQrScanned(decodedText) {
   resetBtn.style.display = 'inline-block';
 }
 
+function verifyManualCode() {
+  const input = document.getElementById('manualCodeInput');
+  const code = (input?.value || '').trim();
+  if (!code) return;
+  scanning = true;
+  onQrScanned(code);
+  input.value = '';
+}
+
 function resetScanner() {
   scanning = true;
   const resultEl = document.getElementById('result');

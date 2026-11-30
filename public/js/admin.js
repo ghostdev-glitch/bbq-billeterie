@@ -119,8 +119,11 @@ async function loadOrders() {
               `
               : o.status === 'PAID'
               ? `
-                <button onclick="resendOrder('${o.order_number}')" style="background:var(--orange);color:#fff;border:none;padding:.35rem .7rem;border-radius:6px;cursor:pointer;font-size:.8rem;">
-                  📧 Renvoyer mail
+                <button onclick="resendOrder('${o.order_number}')" style="background:var(--orange);color:#fff;border:none;padding:.35rem .7rem;border-radius:6px;cursor:pointer;font-size:.8rem;margin-right:.3rem;">
+                  📧 Mail
+                </button>
+                <button onclick="sendPhoneTicket('${o.order_number}')" style="background:#25D366;color:#fff;border:none;padding:.35rem .7rem;border-radius:6px;cursor:pointer;font-size:.8rem;">
+                  💬 WhatsApp / SMS
                 </button>
               `
               : '<span style="color:var(--muted);font-size:.8rem;">—</span>';
@@ -180,6 +183,43 @@ async function resendOrder(orderNumber) {
   } else {
     alert('❌ Erreur : ' + (data.message || 'Impossible de renvoyer'));
   }
+}
+
+async function sendPhoneTicket(orderNumber) {
+  const res = await adminFetch(`/api/admin/orders/${encodeURIComponent(orderNumber)}/text-ticket`);
+  const data = await res.json();
+  if (!data.success) {
+    alert('❌ ' + (data.message || 'Impossible de générer le ticket écrit'));
+    return;
+  }
+
+  const cleanPhone = String(data.phone || '').replace(/[^0-9]/g, '');
+  const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(data.text)}`;
+  const smsUrl = `sms:${data.phone}?body=${encodeURIComponent(data.text)}`;
+
+  const existing = document.getElementById('phoneTicketModal');
+  if (existing) existing.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'phoneTicketModal';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:center;z-index:999;padding:1rem;';
+  modal.innerHTML = `
+    <div style="background:#1a1a1a;border:1px solid #333;border-radius:16px;max-width:480px;width:100%;padding:1.5rem;color:#fff;">
+      <h3 style="margin:0 0 .8rem;font-family:'Montserrat',sans-serif;color:var(--orange);">💬 Ticket écrit (${orderNumber})</h3>
+      <textarea readonly style="width:100%;height:210px;background:#111;color:#fff;border:1px solid #333;border-radius:8px;padding:.8rem;font-size:.85rem;line-height:1.4;resize:none;">${data.text}</textarea>
+      <div style="display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem;">
+        <a href="${waUrl}" target="_blank" style="flex:1;text-align:center;background:#25D366;color:#fff;text-decoration:none;padding:.65rem;border-radius:8px;font-weight:700;font-size:.88rem;">💬 Envoyer WhatsApp</a>
+        <a href="${smsUrl}" style="flex:1;text-align:center;background:#1DC4FF;color:#111;text-decoration:none;padding:.65rem;border-radius:8px;font-weight:700;font-size:.88rem;">📱 Envoyer SMS</a>
+        <button id="copyTxtTicketBtn" style="flex:1;background:#333;color:#fff;border:none;padding:.65rem;border-radius:8px;font-weight:600;cursor:pointer;font-size:.88rem;">📋 Copier</button>
+      </div>
+      <button onclick="document.getElementById('phoneTicketModal').remove()" style="width:100%;margin-top:.8rem;background:transparent;border:1px solid #444;color:#ccc;padding:.5rem;border-radius:8px;cursor:pointer;">Fermer</button>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  document.getElementById('copyTxtTicketBtn').onclick = () => {
+    navigator.clipboard?.writeText(data.text);
+    alert('✅ Ticket écrit copié !');
+  };
 }
 
 function tick() {

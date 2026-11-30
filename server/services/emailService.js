@@ -128,21 +128,80 @@ async function sendTicketToCustomer({ order, tickets, tierMap, pdfPath }) {
   const ticketLines = tickets
     .map((t, idx) => {
       const tier = tierMap[t.tier_id];
-      return `<li>Billet #${idx + 1} : <strong>${tier ? tier.name : 'Pass'}</strong></li>`;
+      const shortCode = t.qr_token.slice(0, 12).toUpperCase();
+      return `
+        <tr>
+          <td style="padding:12px 14px;background:#1e1e1e;border-radius:10px;border-left:4px solid #FF5722;">
+            <div style="font-size:13px;color:#FFB300;font-weight:700;letter-spacing:0.5px;">BILLET #${idx + 1}</div>
+            <div style="font-size:16px;color:#ffffff;font-weight:700;margin-top:2px;">${tier ? tier.name : 'Pass'}</div>
+            <div style="font-size:11px;color:#9e9e9e;margin-top:4px;font-family:monospace;">Code de contrôle : ${shortCode}</div>
+          </td>
+        </tr>
+        <tr><td style="height:10px;"></td></tr>
+      `;
     })
     .join('');
 
   const html = `
-    <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;background:#121212;color:#fff;padding:24px;border-radius:12px;">
-      <h2 style="color:#FF5722;margin-top:0;">🎟️ Votre billet – Barbecue Party 2026</h2>
-      <p>Bonjour <strong>${order.customer_name}</strong>,</p>
-      <p>Votre paiement de <strong>${order.total_amount.toLocaleString('fr-FR')} FCFA</strong> a bien été confirmé !</p>
-      <p><strong>Détails de l'événement :</strong><br/>
-      📅 30 Novembre 2026 à partir de 20h00<br/>
-      🏨 Hotel Berges Du Sine · Dakar</p>
-      <ul>${ticketLines}</ul>
-      <p>Vous trouverez votre <strong>billet officiel en pièce jointe (PDF avec QR Code)</strong>. Présentez ce QR Code à l'entrée (valable pour 1 seule entrée).</p>
-      <p style="font-size:12px;color:#999;margin-top:24px;">Commande : ${order.order_number} — À très vite ! 🔥</p>
+    <div style="margin:0;padding:24px 12px;background:#0a0a0a;font-family:'Segoe UI',Arial,sans-serif;">
+      <div style="max-width:560px;margin:0 auto;background:#141414;border:1px solid #2a2a2a;border-radius:20px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.6);">
+        
+        <!-- Header dégradé flamme -->
+        <div style="background:linear-gradient(135deg,#FF5722 0%,#FFB300 100%);padding:30px 24px;text-align:center;">
+          <div style="font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#121212;background:rgba(255,255,255,0.28);display:inline-block;padding:4px 14px;border-radius:50px;margin-bottom:10px;">
+            PASS OFFICIEL CONFIRMÉ
+          </div>
+          <h1 style="margin:0;font-size:28px;font-weight:900;color:#ffffff;letter-spacing:1px;">🔥 BARBECUE PARTY</h1>
+          <p style="margin:6px 0 0;font-size:14px;color:#fff8e1;font-weight:600;">30 Novembre 2026 • À partir de 20h00</p>
+          <p style="margin:2px 0 0;font-size:13px;color:#ffffff;">🏨 Hotel Berges Du Sine, Fatick</p>
+        </div>
+
+        <!-- Corps du billet -->
+        <div style="padding:24px;">
+          <p style="margin:0 0 18px;font-size:15px;color:#e0e0e0;line-height:1.5;">
+            Bonjour <strong style="color:#ffffff;">${order.customer_name}</strong>,<br/>
+            Votre paiement a été validé avec succès ! Voici votre pass officiel pour la soirée.
+          </p>
+
+          <!-- Infos participant -->
+          <table style="width:100%;border-collapse:collapse;background:#1a1a1a;border-radius:12px;overflow:hidden;margin-bottom:18px;">
+            <tr>
+              <td style="padding:10px 14px;font-size:12px;color:#9e9e9e;border-bottom:1px solid #262626;">COMMANDE</td>
+              <td style="padding:10px 14px;font-size:13px;color:#ffffff;font-weight:700;text-align:right;font-family:monospace;border-bottom:1px solid #262626;">${order.order_number}</td>
+            </tr>
+            <tr>
+              <td style="padding:10px 14px;font-size:12px;color:#9e9e9e;border-bottom:1px solid #262626;">TÉLÉPHONE</td>
+              <td style="padding:10px 14px;font-size:13px;color:#ffffff;font-weight:600;text-align:right;border-bottom:1px solid #262626;">${order.customer_phone}</td>
+            </tr>
+            <tr>
+              <td style="padding:10px 14px;font-size:12px;color:#9e9e9e;">MONTANT PAYÉ</td>
+              <td style="padding:10px 14px;font-size:15px;color:#FFB300;font-weight:800;text-align:right;">${order.total_amount.toLocaleString('fr-FR')} FCFA</td>
+            </tr>
+          </table>
+
+          <!-- Séparateur pointillé style billet -->
+          <div style="border-top:2px dashed #333333;margin:20px 0;"></div>
+
+          <!-- Liste des billets -->
+          <div style="font-size:12px;color:#9e9e9e;text-transform:uppercase;letter-spacing:1.2px;margin-bottom:10px;">Vos accès</div>
+          <table style="width:100%;border-collapse:collapse;">
+            ${ticketLines}
+          </table>
+
+          <!-- Encadré pièce jointe -->
+          <div style="margin-top:16px;padding:14px 16px;background:rgba(255,87,34,0.12);border:1px solid rgba(255,87,34,0.4);border-radius:12px;text-align:center;">
+            <div style="font-size:14px;color:#ffffff;font-weight:700;">📎 Billet PDF avec QR Code en pièce jointe</div>
+            <div style="font-size:12px;color:#cccccc;margin-top:4px;line-height:1.4;">
+              Présentez le QR Code (ou le code de contrôle) à l'entrée de l'<strong>Hotel Berges Du Sine, Fatick</strong>. Valable pour 1 seule entrée.
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div style="padding:16px 24px;background:#0e0e0e;border-top:1px solid #222222;text-align:center;font-size:12px;color:#777777;">
+          🔥 Barbecue Party 2026 · Hotel Berges Du Sine, Fatick
+        </div>
+      </div>
     </div>
   `;
 

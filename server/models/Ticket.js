@@ -12,7 +12,13 @@ class Ticket {
   }
 
   static findByToken(token) {
-    return db.prepare('SELECT * FROM tickets WHERE qr_token = ?').get(token);
+    const clean = String(token || '').trim();
+    const exact = db.prepare('SELECT * FROM tickets WHERE qr_token = ?').get(clean);
+    if (exact) return exact;
+    if (clean.length >= 10) {
+      return db.prepare('SELECT * FROM tickets WHERE LOWER(qr_token) LIKE ?').get(`${clean.toLowerCase()}%`);
+    }
+    return null;
   }
 
   static markScanned(id) {

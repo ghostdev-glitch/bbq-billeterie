@@ -3,12 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 /**
- * Generate a PDF ticket for a given order.
- * @param {Object} opts
- *   - order   : order record (from Order model)
- *   - tickets : array of ticket records belonging to the order
- *   - tierMap : map tierId → tier record (for name/price)
- * @returns {Promise<string>}  Absolute path to the generated PDF file
+ * Generate a premium PDF ticket for a given order.
  */
 async function generateTicketPdf({ order, tickets, tierMap }) {
   const outDir = path.resolve(__dirname, '..', 'generated_tickets');
@@ -17,76 +12,97 @@ async function generateTicketPdf({ order, tickets, tierMap }) {
   const fileName = `ticket-${order.order_number}.pdf`;
   const filePath = path.join(outDir, fileName);
 
-  const doc = new PDFDocument({ size: 'A5', margin: 30 });
+  const doc = new PDFDocument({ size: 'A5', margin: 24 });
   const stream = fs.createWriteStream(filePath);
   doc.pipe(stream);
 
-  // Header
+  const pageW = doc.page.width;
+
+  // Dark header banner
+  doc.rect(0, 0, pageW, 105).fill('#121212');
+  doc.rect(0, 102, pageW, 4).fill('#FF5722');
+
   doc
-    .fontSize(24)
+    .fontSize(22)
     .fillColor('#FF5722')
-    .text('BARBECUE PARTY', { align: 'center' })
-    .moveDown(0.5);
+    .text('BARBECUE PARTY 2026', 24, 24, { align: 'center' });
 
   doc
-    .fontSize(14)
-    .fillColor('#121212')
-    .text('Date : 15 janvier 2027', { align: 'center' })
-    .text('Lieu : Dakar – Plage de Yoff', { align: 'center' })
-    .moveDown(1);
+    .fontSize(11)
+    .fillColor('#FFB300')
+    .text('PASS OFFICIEL D\'ENTREE', { align: 'center' })
+    .moveDown(0.3);
 
-  // Customer info
   doc
-    .fontSize(12)
-    .text(`Nom : ${order.customer_name}`)
-    .text(`Téléphone : ${order.customer_phone}`)
-    .text(`Email : ${order.customer_email}`)
-    .moveDown(0.8);
-
-  // Ticket table header
-  const tableTop = doc.y;
-  doc
-    .fontSize(12)
+    .fontSize(10)
     .fillColor('#FFFFFF')
-    .rect(30, tableTop, doc.page.width - 60, 20)
-    .fill('#FF5722')
-    .stroke()
-    .fill('#FFFFFF')
-    .text('Catégorie', 35, tableTop + 5, { width: 150 })
-    .text('QR Code', 210, tableTop + 5, { width: 150 });
+    .text('30 Novembre 2026 • 20h00  |  Hotel Berges Du Sine, Fatick', { align: 'center' });
 
-  // Rows
-  let y = tableTop + 25;
-  for (const ticket of tickets) {
+  // Customer info card
+  doc.y = 122;
+  doc
+    .roundedRect(24, 118, pageW - 48, 72, 8)
+    .fill('#F7F7F7');
+
+  doc
+    .fillColor('#121212')
+    .fontSize(10)
+    .text(`Participant : ${order.customer_name}`, 36, 128)
+    .text(`Telephone   : ${order.customer_phone}`, 36, 144)
+    .text(`Commande    : ${order.order_number}`, 36, 160)
+    .text(`Montant     : ${order.total_amount.toLocaleString('fr-FR')} FCFA (${order.payment_provider || 'PAYE'})`, 36, 174);
+
+  // Tickets section
+  let y = 205;
+  for (let i = 0; i < tickets.length; i++) {
+    const ticket = tickets[i];
     const tier = tierMap[ticket.tier_id];
-    // Background for row
-    doc
-      .rect(30, y - 2, doc.page.width - 60, 45)
-      .fill('#F5F5F5')
-      .stroke();
 
-    // Tier name
-    doc
-      .fillColor('#121212')
-      .fontSize(12)
-      .text(tier.name, 35, y);
-
-    // QR code image (data URL stored in ticket.qr_image)
-    if (ticket.qr_image) {
-      doc.image(ticket.qr_image, 210, y - 5, { width: 30, height: 30 });
-    } else {
-      doc.text('—', 210, y);
+    if (y + 92 > doc.page.height - 50) {
+      doc.addPage();
+      y = 30;
     }
 
-    y += 50;
+    doc
+      .roundedRect(24, y, pageW - 48, 86, 8)
+      .lineWidth(1)
+      .fillAndStroke('#FFFFFF', '#E0E0E0');
+
+    // Left orange accent bar
+    doc.rect(24, y, 6, 86).fill('#FF5722');
+
+    doc
+      .fillColor('#FF5722')
+      .fontSize(12)
+      .text(`BILLET #${i + 1} — ${tier ? tier.name : 'Pass'}`, 40, y + 14, { width: 220 });
+
+    doc
+      .fillColor('#555555')
+      .fontSize(9)
+      .text('Valable pour 1 entree unique', 40, y + 34);
+
+    doc
+      .fillColor('#121212')
+      .fontSize(8)
+      .text(`Code : ${ticket.qr_token.slice(0, 16)}...`, 40, y + 52);
+
+    if (ticket.qr_image) {
+      doc.image(ticket.qr_image, pageW - 102, y + 10, { width: 66, height: 66 });
+    }
+
+    y += 96;
   }
 
   // Footer
   doc
-    .moveDown(2)
-    .fontSize(10)
+    .fontSize(9)
     .fillColor('#777777')
-    .text("Merci d'avoir choisi Barbecue Party ! Présentez ce billet à l'entrée.", { align: 'center' });
+    .text(
+      'Presentez ce QR Code a l\'entree de l\'Hotel Berges Du Sine, Fatick. Tout billet deja scanne sera refuse.',
+      24,
+      doc.page.height - 42,
+      { align: 'center', width: pageW - 48 }
+    );
 
   doc.end();
 
