@@ -67,10 +67,15 @@ async function onQrScanned(decodedText) {
     } else {
       resultEl.className = 'err';
       iconEl.textContent  = '❌';
-      const reason = data.reason === 'already_scanned'
-        ? 'BILLET DÉJÀ SCANNÉ'
-        : 'BILLET INVALIDE';
-      textEl.innerHTML = `<strong style="font-size:1.1rem">${reason}</strong>`;
+      if (data.reason === 'already_scanned') {
+        const scannedWhen = data.scanned_at ? `<br/><span style="font-size:.8rem;opacity:.85">Déjà validé le : ${data.scanned_at}</span>` : '';
+        const holder = data.customer_name ? `<br/><span style="font-size:.85rem;opacity:.9">${data.tier_name || ''} · ${data.customer_name}</span>` : '';
+        textEl.innerHTML = `<strong style="font-size:1.1rem">BILLET DÉJÀ SCANNÉ (ACCÈS REFUSÉ)</strong>${holder}${scannedWhen}`;
+      } else if (data.reason === 'unpaid') {
+        textEl.innerHTML = `<strong style="font-size:1.1rem">PAIEMENT NON VALIDÉ</strong>`;
+      } else {
+        textEl.innerHTML = `<strong style="font-size:1.1rem">BILLET INVALIDE</strong>`;
+      }
       beep(false);
     }
   } catch (_) {

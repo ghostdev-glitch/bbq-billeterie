@@ -21,9 +21,12 @@ class Ticket {
     return null;
   }
 
-  static markScanned(id) {
-    const stmt = db.prepare(`UPDATE tickets SET is_scanned = 1, scanned_at = CURRENT_TIMESTAMP WHERE id = ?`);
-    stmt.run(id);
+  static markScannedIfUnused(id) {
+    const stmt = db.prepare(
+      `UPDATE tickets SET is_scanned = 1, scanned_at = CURRENT_TIMESTAMP WHERE id = ? AND is_scanned = 0`
+    );
+    const info = stmt.run(id);
+    return info.changes > 0;
   }
 
   static allByOrder(orderId) {

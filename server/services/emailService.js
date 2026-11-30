@@ -32,7 +32,7 @@ function getTransporter() {
 /**
  * Send email via Brevo HTTPS API (works on Render Free Tier where SMTP ports are blocked).
  */
-async function sendViaBrevo({ to, subject, html, attachmentPath, attachmentName }) {
+async function sendViaBrevo({ to, subject, html, attachmentPath, attachmentName, extraAttachments = [] }) {
   const apiKey = process.env.BREVO_API_KEY;
   if (!apiKey) return null;
 
@@ -44,9 +44,18 @@ async function sendViaBrevo({ to, subject, html, attachmentPath, attachmentName 
     htmlContent: html,
   };
 
+  const attachments = [];
   if (attachmentPath && fs.existsSync(attachmentPath)) {
     const content = fs.readFileSync(attachmentPath).toString('base64');
-    payload.attachment = [{ name: attachmentName || path.basename(attachmentPath), content }];
+    attachments.push({ name: attachmentName || path.basename(attachmentPath), content });
+  }
+  for (const att of extraAttachments) {
+    if (att && att.name && att.contentBase64) {
+      attachments.push({ name: att.name, content: att.contentBase64 });
+    }
+  }
+  if (attachments.length > 0) {
+    payload.attachment = attachments;
   }
 
   await axios.post('https://api.brevo.com/v3/smtp/email', payload, {
@@ -205,6 +214,13 @@ async function sendTicketToCustomer({ order, tickets, tierMap, pdfPath }) {
     </div>
   `;
 
+  const qrAttachments = tickets
+    .filter(t => typeof t.qr_image === 'string' && t.qr_image.includes(','))
+    .map((t, idx) => ({
+      name: `qr-billet-${idx + 1}-${order.order_number}.png`,
+      contentBase64: t.qr_image.split(',')[1],
+    }));
+
   if (process.env.BREVO_API_KEY) {
     try {
       return await sendViaBrevo({
@@ -213,6 +229,7 @@ async function sendTicketToCustomer({ order, tickets, tierMap, pdfPath }) {
         html,
         attachmentPath: pdfPath,
         attachmentName: `billet-${order.order_number}.pdf`,
+        extraAttachments: qrAttachments,
       });
     } catch (err) {
       console.error('[emailService] Erreur Brevo billet client:', err.response?.data || err.message);
@@ -227,17 +244,24 @@ async function sendTicketToCustomer({ order, tickets, tierMap, pdfPath }) {
   }
 
   try {
+    const smtpAttachments = [
+      {
+        filename: `billet-${order.order_number}.pdf`,
+        path: pdfPath,
+      },
+      ...qrAttachments.map(att => ({
+        filename: att.name,
+        content: Buffer.from(att.contentBase64, 'base64'),
+        contentType: 'image/png',
+      })),
+    ];
+
     await transporter.sendMail({
       from: getFromAddress(),
       to: order.customer_email,
       subject,
       html,
-      attachments: [
-        {
-          filename: `billet-${order.order_number}.pdf`,
-          path: pdfPath,
-        },
-      ],
+      attachments: smtpAttachments,
     });
     return { sent: true };
   } catch (err) {

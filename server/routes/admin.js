@@ -5,6 +5,7 @@ const Ticket = require('../models/Ticket');
 const Tier = require('../models/Tier');
 const hmac = require('../utils/hmac');
 const { fulfillOrder, rejectOrder, resendTicketEmail } = require('../services/orderFulfillmentService');
+const { generateQrDataUrl } = require('../services/qrService');
 
 function requireAdminPin(req, res, next) {
   const expectedPin = process.env.ADMIN_PIN || '1234';
@@ -119,38 +120,54 @@ router.post('/orders/:orderNumber/resend', async (req, res) => {
   }
 });
 
-// GET /api/admin/orders/:orderNumber/text-ticket – formatted written ticket for WhatsApp/SMS
-router.get('/orders/:orderNumber/text-ticket', (req, res) => {
-  const order = Order.findByOrderNumber(req.params.orderNumber);
-  if (!order) return res.status(404).json({ success: false, message: 'Commande introuvable' });
-  if (order.status !== 'PAID') {
-    return res.status(400).json({ success: false, message: 'Validez d\'abord la commande avant d\'envoyer le ticket.' });
+// GET /api/admin/orders/:orderNumber/text-ticket – formatted written ticket + large QR images for WhatsApp/SMS
+router.get('/orders/:orderNumber/text-ticket', async (req, res) => {
+  try {
+    const order = Order.findByOrderNumber(req.params.orderNumber);
+    if (!order) return res.status(404).json({ success: false, message: 'Commande introuvable' });
+    if (order.status !== 'PAID') {
+      return res.status(400).json({ success: false, message: 'Validez d\'abord la commande avant d\'envoyer le ticket.' });
+    }
+
+    const tickets = Ticket.allByOrder(order.id);
+    const ticketItems = [];
+    const lines = tickets.map((t, idx) => {
+      const tier = Tier.findById(t.tier_id);
+      const code = t.qr_token.slice(0, 12).toUpperCase();
+      ticketItems.push({
+        index: idx + 1,
+        tier_name: tier ? tier.name : 'Pass',
+        code,
+        qr_token: t.qr_token,
+      });
+      return `🎟️ Billet #${idx + 1} : ${tier ? tier.name : 'Pass'}\n🔑 Code d'entrée : ${code}`;
+    }).join('\n\n');
+
+    for (const item of ticketItems) {
+      item.qr_data_url = await generateQrDataUrl(item.qr_token);
+      delete item.qr_token;
+    }
+
+    const text = [
+      '🔥 *BARBECUE PARTY 2026 — PASS OFFICIEL* 🔥',
+      '────────────────────────',
+      `👤 *Participant :* ${order.customer_name}`,
+      `📱 *Téléphone :* ${order.customer_phone}`,
+      `🧾 *Commande :* ${order.order_number}`,
+      `💰 *Montant payé :* ${order.total_amount.toLocaleString('fr-FR')} FCFA`,
+      '────────────────────────',
+      '📅 *Date :* 30 Novembre 2026 à 20h00',
+      '🏨 *Lieu :* Hotel Berges Du Sine, Fatick',
+      '────────────────────────',
+      lines,
+      '────────────────────────',
+      '⚠️ Présentez ce QR Code à l\'entrée (valable pour 1 seule entrée, scannable une seule fois).',
+    ].join('\n');
+
+    res.json({ success: true, phone: order.customer_phone, text, tickets: ticketItems });
+  } catch (e) {
+    res.status(500).json({ success: false, message: e.message });
   }
-
-  const tickets = Ticket.allByOrder(order.id);
-  const lines = tickets.map((t, idx) => {
-    const tier = Tier.findById(t.tier_id);
-    const code = t.qr_token.slice(0, 12).toUpperCase();
-    return `🎟️ Billet #${idx + 1} : ${tier ? tier.name : 'Pass'}\n🔑 Code d'entrée : ${code}`;
-  }).join('\n\n');
-
-  const text = [
-    '🔥 *BARBECUE PARTY 2026 — PASS OFFICIEL* 🔥',
-    '────────────────────────',
-    `👤 *Participant :* ${order.customer_name}`,
-    `📱 *Téléphone :* ${order.customer_phone}`,
-    `🧾 *Commande :* ${order.order_number}`,
-    `💰 *Montant payé :* ${order.total_amount.toLocaleString('fr-FR')} FCFA`,
-    '────────────────────────',
-    '📅 *Date :* 30 Novembre 2026 à 20h00',
-    '🏨 *Lieu :* Hotel Berges Du Sine, Fatick',
-    '────────────────────────',
-    lines,
-    '────────────────────────',
-    '⚠️ Présentez ce message et votre code à l\'entrée (valable pour 1 seule entrée).',
-  ].join('\n');
-
-  res.json({ success: true, phone: order.customer_phone, text });
 });
 
 module.exports = router;

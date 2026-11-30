@@ -200,17 +200,40 @@ async function sendPhoneTicket(orderNumber) {
   const existing = document.getElementById('phoneTicketModal');
   if (existing) existing.remove();
 
+  const qrHtml = (data.tickets || []).map(t => `
+    <div style="background:#111;border:1px solid #333;border-radius:12px;padding:1rem;text-align:center;margin-bottom:.8rem;">
+      <div style="font-size:.85rem;font-weight:700;color:var(--gold);margin-bottom:.5rem;">
+        Billet #${t.index} — ${t.tier_name} (${t.code})
+      </div>
+      <div style="background:#fff;display:inline-block;padding:10px;border-radius:10px;">
+        <img src="${t.qr_data_url}" alt="QR Billet #${t.index}" style="width:220px;height:220px;display:block;" />
+      </div>
+      <div style="display:flex;gap:.5rem;justify-content:center;margin-top:.7rem;">
+        <a href="${t.qr_data_url}" download="qr-${orderNumber}-billet-${t.index}.png" style="background:#333;color:#fff;text-decoration:none;padding:.45rem .8rem;border-radius:8px;font-size:.8rem;font-weight:600;">
+          ⬇️ Télécharger QR
+        </a>
+        <button type="button" class="copy-qr-img-btn" data-src="${t.qr_data_url}" style="background:#25D366;color:#fff;border:none;padding:.45rem .8rem;border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer;">
+          📋 Copier l'image QR
+        </button>
+      </div>
+    </div>
+  `).join('');
+
   const modal = document.createElement('div');
   modal.id = 'phoneTicketModal';
-  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:center;z-index:999;padding:1rem;';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:999;padding:1rem;overflow-y:auto;';
   modal.innerHTML = `
-    <div style="background:#1a1a1a;border:1px solid #333;border-radius:16px;max-width:480px;width:100%;padding:1.5rem;color:#fff;">
-      <h3 style="margin:0 0 .8rem;font-family:'Montserrat',sans-serif;color:var(--orange);">💬 Ticket écrit (${orderNumber})</h3>
-      <textarea readonly style="width:100%;height:210px;background:#111;color:#fff;border:1px solid #333;border-radius:8px;padding:.8rem;font-size:.85rem;line-height:1.4;resize:none;">${data.text}</textarea>
+    <div style="background:#1a1a1a;border:1px solid #333;border-radius:16px;max-width:520px;width:100%;max-height:90vh;overflow-y:auto;padding:1.5rem;color:#fff;">
+      <h3 style="margin:0 0 .8rem;font-family:'Montserrat',sans-serif;color:var(--orange);">💬 Billet WhatsApp / SMS (${orderNumber})</h3>
+      ${qrHtml}
+      <p style="font-size:.78rem;color:var(--muted);margin:.2rem 0 .8rem;">
+        Astuce WhatsApp : cliquez sur <strong>Copier l'image QR</strong> puis collez (Ctrl+V) dans la discussion WhatsApp, ou téléchargez le PNG.
+      </p>
+      <textarea readonly style="width:100%;height:170px;background:#111;color:#fff;border:1px solid #333;border-radius:8px;padding:.8rem;font-size:.82rem;line-height:1.4;resize:none;">${data.text}</textarea>
       <div style="display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem;">
         <a href="${waUrl}" target="_blank" style="flex:1;text-align:center;background:#25D366;color:#fff;text-decoration:none;padding:.65rem;border-radius:8px;font-weight:700;font-size:.88rem;">💬 Envoyer WhatsApp</a>
         <a href="${smsUrl}" style="flex:1;text-align:center;background:#1DC4FF;color:#111;text-decoration:none;padding:.65rem;border-radius:8px;font-weight:700;font-size:.88rem;">📱 Envoyer SMS</a>
-        <button id="copyTxtTicketBtn" style="flex:1;background:#333;color:#fff;border:none;padding:.65rem;border-radius:8px;font-weight:600;cursor:pointer;font-size:.88rem;">📋 Copier</button>
+        <button id="copyTxtTicketBtn" style="flex:1;background:#333;color:#fff;border:none;padding:.65rem;border-radius:8px;font-weight:600;cursor:pointer;font-size:.88rem;">📋 Copier texte</button>
       </div>
       <button onclick="document.getElementById('phoneTicketModal').remove()" style="width:100%;margin-top:.8rem;background:transparent;border:1px solid #444;color:#ccc;padding:.5rem;border-radius:8px;cursor:pointer;">Fermer</button>
     </div>
@@ -218,8 +241,20 @@ async function sendPhoneTicket(orderNumber) {
   document.body.appendChild(modal);
   document.getElementById('copyTxtTicketBtn').onclick = () => {
     navigator.clipboard?.writeText(data.text);
-    alert('✅ Ticket écrit copié !');
+    alert('✅ Texte du billet copié !');
   };
+  modal.querySelectorAll('.copy-qr-img-btn').forEach(btn => {
+    btn.onclick = async () => {
+      try {
+        const resp = await fetch(btn.dataset.src);
+        const blob = await resp.blob();
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        alert('✅ Image QR copiée ! Collez-la directement dans WhatsApp.');
+      } catch (_) {
+        alert('⚠️ Copie image non supportée sur ce navigateur. Utilisez "Télécharger QR".');
+      }
+    };
+  });
 }
 
 function tick() {

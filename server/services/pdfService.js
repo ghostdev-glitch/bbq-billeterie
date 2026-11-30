@@ -54,43 +54,51 @@ async function generateTicketPdf({ order, tickets, tierMap }) {
 
   // Tickets section
   let y = 205;
+  const cardHeight = 154;
+  const qrSize = 130;
+
   for (let i = 0; i < tickets.length; i++) {
     const ticket = tickets[i];
     const tier = tierMap[ticket.tier_id];
 
-    if (y + 92 > doc.page.height - 50) {
+    if (y + cardHeight + 10 > doc.page.height - 50) {
       doc.addPage();
       y = 30;
     }
 
     doc
-      .roundedRect(24, y, pageW - 48, 86, 8)
+      .roundedRect(24, y, pageW - 48, cardHeight, 8)
       .lineWidth(1)
       .fillAndStroke('#FFFFFF', '#E0E0E0');
 
     // Left orange accent bar
-    doc.rect(24, y, 6, 86).fill('#FF5722');
+    doc.rect(24, y, 6, cardHeight).fill('#FF5722');
 
     doc
       .fillColor('#FF5722')
-      .fontSize(12)
-      .text(`BILLET #${i + 1} — ${tier ? tier.name : 'Pass'}`, 40, y + 14, { width: 220 });
+      .fontSize(13)
+      .text(`BILLET #${i + 1} — ${tier ? tier.name : 'Pass'}`, 40, y + 20, { width: 195 });
 
     doc
       .fillColor('#555555')
-      .fontSize(9)
-      .text('Valable pour 1 entree unique', 40, y + 34);
+      .fontSize(10)
+      .text('Valable pour 1 entree unique', 40, y + 54, { width: 195 });
+
+    doc
+      .fillColor('#888888')
+      .fontSize(8)
+      .text('Presentez ce QR Code a l\'entree.', 40, y + 76, { width: 195 });
 
     doc
       .fillColor('#121212')
-      .fontSize(8)
-      .text(`Code : ${ticket.qr_token.slice(0, 16)}...`, 40, y + 52);
+      .fontSize(8.5)
+      .text(`Code : ${ticket.qr_token.slice(0, 16).toUpperCase()}`, 40, y + 108, { width: 195 });
 
     if (ticket.qr_image) {
-      doc.image(ticket.qr_image, pageW - 102, y + 10, { width: 66, height: 66 });
+      doc.image(ticket.qr_image, pageW - 24 - qrSize - 12, y + 12, { width: qrSize, height: qrSize });
     }
 
-    y += 96;
+    y += cardHeight + 10;
   }
 
   // Footer

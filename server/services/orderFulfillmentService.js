@@ -4,7 +4,7 @@ const db = require('../utils/db');
 const Order = require('../models/Order');
 const Ticket = require('../models/Ticket');
 const Tier = require('../models/Tier');
-const { generateTokenAndQr } = require('./qrService');
+const { generateTokenAndQr, generateQrDataUrl } = require('./qrService');
 const { generateTicketPdf } = require('./pdfService');
 const { sendTicketToCustomer } = require('./emailService');
 
@@ -137,7 +137,7 @@ async function resendTicketEmail(orderNumber) {
     if (!tierMap[t.tier_id]) {
       tierMap[t.tier_id] = Tier.findById(t.tier_id);
     }
-    t.qr_image = await require('qrcode').toDataURL(t.qr_token);
+    t.qr_image = await generateQrDataUrl(t.qr_token);
   }
 
   const pdfPath = await generateTicketPdf({ order, tickets, tierMap });
