@@ -36,7 +36,7 @@ async function generateTicketPdf({ order, tickets, tierMap }) {
   doc
     .fontSize(10)
     .fillColor('#FFFFFF')
-    .text('30 Novembre 2026 • 20h00  |  Hotel Berges Du Sine, Fatick', { align: 'center' });
+    .text('30 Décembre 2026 • 16h00  |  Hotel Berges Du Sine, Fatick', { align: 'center' });
 
   // Customer info card
   doc.y = 122;

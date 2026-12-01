@@ -156,7 +156,7 @@ router.get('/orders/:orderNumber/text-ticket', async (req, res) => {
       `🧾 *Commande :* ${order.order_number}`,
       `💰 *Montant payé :* ${order.total_amount.toLocaleString('fr-FR')} FCFA`,
       '────────────────────────',
-      '📅 *Date :* 30 Novembre 2026 à 20h00',
+      '📅 *Date :* 30 Décembre 2026 à 16h00',
       '🏨 *Lieu :* Hotel Berges Du Sine, Fatick',
       '────────────────────────',
       lines,

@@ -55,7 +55,7 @@ function renderPaidConfirmation(container, order) {
     <div class="ticket-card" style="animation:fadeUp .7s ease both">
       <div class="ticket-top">
         <h2>✅ Ticket validé !</h2>
-        <p>Barbecue Party · 30 Novembre 2026</p>
+        <p>Barbecue Party · 30 Décembre 2026 · 16h00</p>
       </div>
       <div class="ticket-body" style="text-align:center;">
         <div style="font-size:3rem;margin-bottom:.8rem;">🎟️</div>

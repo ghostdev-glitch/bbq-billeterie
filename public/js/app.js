@@ -33,7 +33,7 @@ window.addEventListener('scroll', () => {
 
 /* ── Countdown ── */
 (function countdown() {
-  const target = new Date('2026-11-30T20:00:00Z').getTime();
+  const target = new Date('2026-12-30T16:00:00Z').getTime();
   function pad(n) { return String(n).padStart(2, '0'); }
   function update() {
     const diff = target - Date.now();

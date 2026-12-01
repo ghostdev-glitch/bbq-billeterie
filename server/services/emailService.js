@@ -161,7 +161,7 @@ async function sendTicketToCustomer({ order, tickets, tierMap, pdfPath }) {
             PASS OFFICIEL CONFIRMÉ
           </div>
           <h1 style="margin:0;font-size:28px;font-weight:900;color:#ffffff;letter-spacing:1px;">🔥 BARBECUE PARTY</h1>
-          <p style="margin:6px 0 0;font-size:14px;color:#fff8e1;font-weight:600;">30 Novembre 2026 • À partir de 20h00</p>
+          <p style="margin:6px 0 0;font-size:14px;color:#fff8e1;font-weight:600;">30 Décembre 2026 • À partir de 16h00</p>
           <p style="margin:2px 0 0;font-size:13px;color:#ffffff;">🏨 Hotel Berges Du Sine, Fatick</p>
         </div>
 
