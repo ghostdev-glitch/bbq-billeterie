@@ -8,6 +8,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    (function(){try{var t=localStorage.getItem('bbq-theme');if(!t&&window.matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
+  </script>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -18,11 +21,17 @@
   <!-- NAV -->
   <nav id="navbar">
     <div class="nav-logo">🔥 BBQ Party</div>
-    <ul class="nav-links">
-      <li><a href="#programme">Programme</a></li>
-      <li><a href="#billets">Billets</a></li>
-      <li><a href="#billets" class="nav-cta">Réserver</a></li>
-    </ul>
+    <div class="nav-right">
+      <ul class="nav-links">
+        <li><a href="#programme">Programme</a></li>
+        <li><a href="#billets">Billets</a></li>
+        <li><a href="#billets" class="nav-cta">Réserver</a></li>
+      </ul>
+      <button type="button" id="themeToggle" class="theme-toggle" aria-label="Changer de thème">
+        <span class="theme-toggle-icon">☀️</span>
+        <span class="theme-toggle-text">Clair</span>
+      </button>
+    </div>
   </nav>
 
   <!-- HERO -->
@@ -226,6 +235,7 @@
     <span style="font-size:.8rem;opacity:.6;margin-top:.4rem;display:block;">Paiement sécurisé via Wave & Orange Money</span>
   </footer>
 
+  <script src="js/theme.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -6,6 +6,9 @@
   <title>Scanner – Barbecue Party 🔥</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    (function(){try{var t=localStorage.getItem('bbq-theme');if(!t&&window.matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
+  </script>
   <link rel="stylesheet" href="css/style.css" />
   <script src="https://unpkg.com/html5-qrcode@2.3.8/minified/html5-qrcode.min.js"></script>
 </head>
@@ -15,6 +18,12 @@
 
   <nav id="navbar">
     <div class="nav-logo">🔥 Contrôle d'accès</div>
+    <div class="nav-right">
+      <button type="button" id="themeToggle" class="theme-toggle" aria-label="Changer de thème">
+        <span class="theme-toggle-icon">☀️</span>
+        <span class="theme-toggle-text">Clair</span>
+      </button>
+    </div>
   </nav>
 
   <div class="scanner-wrapper">
@@ -26,9 +35,9 @@
 
     <div id="reader"></div>
 
-    <div style="width:100%;max-width:380px;margin-top:1.2rem;display:flex;gap:.5rem;">
-      <input type="text" id="manualCodeInput" placeholder="Ou code du ticket écrit (ex: A1B2C3...)" style="flex:1;padding:.75rem;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.06);color:#fff;font-size:.9rem;" />
-      <button class="btn-fire" style="padding:.75rem 1.1rem;border-radius:10px;" onclick="verifyManualCode()">Vérifier</button>
+    <div class="scanner-manual-row">
+      <input type="text" id="manualCodeInput" class="scanner-manual-input" placeholder="Ou code du ticket écrit (ex: A1B2C3...)" />
+      <button class="btn-fire" style="padding:.75rem 1.1rem;border-radius:12px;" onclick="verifyManualCode()">Vérifier</button>
     </div>
 
     <div id="result">
@@ -41,6 +50,7 @@
     </button>
   </div>
 
+  <script src="js/theme.js"></script>
   <script src="js/scanner.js"></script>
 </body>
 </html>

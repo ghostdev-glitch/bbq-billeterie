@@ -201,15 +201,15 @@ async function sendPhoneTicket(orderNumber) {
   if (existing) existing.remove();
 
   const qrHtml = (data.tickets || []).map(t => `
-    <div style="background:#111;border:1px solid #333;border-radius:12px;padding:1rem;text-align:center;margin-bottom:.8rem;">
+    <div style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:12px;padding:1rem;text-align:center;margin-bottom:.8rem;">
       <div style="font-size:.85rem;font-weight:700;color:var(--gold);margin-bottom:.5rem;">
         Billet #${t.index} — ${t.tier_name} (${t.code})
       </div>
-      <div style="background:#fff;display:inline-block;padding:10px;border-radius:10px;">
+      <div style="background:#fff;display:inline-block;padding:10px;border-radius:10px;border:1px solid var(--border);">
         <img src="${t.qr_data_url}" alt="QR Billet #${t.index}" style="width:220px;height:220px;display:block;" />
       </div>
       <div style="display:flex;gap:.5rem;justify-content:center;margin-top:.7rem;">
-        <a href="${t.qr_data_url}" download="qr-${orderNumber}-billet-${t.index}.png" style="background:#333;color:#fff;text-decoration:none;padding:.45rem .8rem;border-radius:8px;font-size:.8rem;font-weight:600;">
+        <a href="${t.qr_data_url}" download="qr-${orderNumber}-billet-${t.index}.png" style="background:var(--bg-glass);color:var(--white);border:1px solid var(--border-strong);text-decoration:none;padding:.45rem .8rem;border-radius:8px;font-size:.8rem;font-weight:600;">
           ⬇️ Télécharger QR
         </a>
         <button type="button" class="copy-qr-img-btn" data-src="${t.qr_data_url}" style="background:#25D366;color:#fff;border:none;padding:.45rem .8rem;border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer;">
@@ -221,21 +221,21 @@ async function sendPhoneTicket(orderNumber) {
 
   const modal = document.createElement('div');
   modal.id = 'phoneTicketModal';
-  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:999;padding:1rem;overflow-y:auto;';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.72);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:999;padding:1rem;overflow-y:auto;';
   modal.innerHTML = `
-    <div style="background:#1a1a1a;border:1px solid #333;border-radius:16px;max-width:520px;width:100%;max-height:90vh;overflow-y:auto;padding:1.5rem;color:#fff;">
+    <div style="background:var(--bg-elevated);border:1px solid var(--border-strong);border-radius:16px;max-width:520px;width:100%;max-height:90vh;overflow-y:auto;padding:1.5rem;color:var(--white);box-shadow:var(--shadow);">
       <h3 style="margin:0 0 .8rem;font-family:'Montserrat',sans-serif;color:var(--orange);">💬 Billet WhatsApp / SMS (${orderNumber})</h3>
       ${qrHtml}
       <p style="font-size:.78rem;color:var(--muted);margin:.2rem 0 .8rem;">
         Astuce WhatsApp : cliquez sur <strong>Copier l'image QR</strong> puis collez (Ctrl+V) dans la discussion WhatsApp, ou téléchargez le PNG.
       </p>
-      <textarea readonly style="width:100%;height:170px;background:#111;color:#fff;border:1px solid #333;border-radius:8px;padding:.8rem;font-size:.82rem;line-height:1.4;resize:none;">${data.text}</textarea>
+      <textarea readonly style="width:100%;height:170px;background:var(--bg-input);color:var(--white);border:1px solid var(--border-strong);border-radius:8px;padding:.8rem;font-size:.82rem;line-height:1.4;resize:none;">${data.text}</textarea>
       <div style="display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem;">
         <a href="${waUrl}" target="_blank" style="flex:1;text-align:center;background:#25D366;color:#fff;text-decoration:none;padding:.65rem;border-radius:8px;font-weight:700;font-size:.88rem;">💬 Envoyer WhatsApp</a>
         <a href="${smsUrl}" style="flex:1;text-align:center;background:#1DC4FF;color:#111;text-decoration:none;padding:.65rem;border-radius:8px;font-weight:700;font-size:.88rem;">📱 Envoyer SMS</a>
-        <button id="copyTxtTicketBtn" style="flex:1;background:#333;color:#fff;border:none;padding:.65rem;border-radius:8px;font-weight:600;cursor:pointer;font-size:.88rem;">📋 Copier texte</button>
+        <button id="copyTxtTicketBtn" style="flex:1;background:var(--bg-glass);color:var(--white);border:1px solid var(--border-strong);padding:.65rem;border-radius:8px;font-weight:600;cursor:pointer;font-size:.88rem;">📋 Copier texte</button>
       </div>
-      <button onclick="document.getElementById('phoneTicketModal').remove()" style="width:100%;margin-top:.8rem;background:transparent;border:1px solid #444;color:#ccc;padding:.5rem;border-radius:8px;cursor:pointer;">Fermer</button>
+      <button onclick="document.getElementById('phoneTicketModal').remove()" style="width:100%;margin-top:.8rem;background:transparent;border:1px solid var(--border-strong);color:var(--muted);padding:.5rem;border-radius:8px;cursor:pointer;">Fermer</button>
     </div>
   `;
   document.body.appendChild(modal);

@@ -374,8 +374,8 @@ document.getElementById('orderForm').addEventListener('submit', async e => {
           ✅ Commande <strong>${data.order_number}</strong> enregistrée !<br/>
           <div style="margin-top:.6rem;line-height:1.6;">
             Envoyez <strong>${amountFmt} FCFA</strong> via <strong>Orange Money</strong> au numéro :<br/>
-            <strong style="font-size:1.1rem;color:#fff;">${omPhone}</strong>
-            <button type="button" onclick="navigator.clipboard?.writeText('${omPhone}')" style="margin-left:.5rem;padding:.2rem .6rem;border-radius:6px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;cursor:pointer;">
+            <strong style="font-size:1.1rem;color:var(--white);">${omPhone}</strong>
+            <button type="button" onclick="navigator.clipboard?.writeText('${omPhone}')" style="margin-left:.5rem;padding:.2rem .6rem;border-radius:6px;border:1px solid var(--border-strong);background:transparent;color:var(--white);cursor:pointer;">
               📋 Copier
             </button>
           </div>
