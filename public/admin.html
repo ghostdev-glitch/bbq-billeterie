@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <script>
-    (function(){try{var t=localStorage.getItem('bbq-theme');if(!t&&window.matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
+    (function(){try{var t=localStorage.getItem('bbq-theme')||'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
   </script>
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -16,16 +16,17 @@
   <div id="loader"><div class="loader-ring"></div></div>
 
   <nav id="navbar">
-    <a href="index.html" class="nav-logo">🔥 BBQ Party · Admin</a>
+    <a href="index.html" class="nav-logo">BBQ PARTY · ADMIN</a>
     <ul class="nav-links">
       <li><a href="index.html">← Site public</a></li>
       <li><a href="scanner.html">📷 Scanner</a></li>
     </ul>
     <div class="nav-right">
       <button type="button" id="themeToggle" class="theme-toggle" aria-label="Changer de thème">
-        <span class="theme-toggle-icon">☀️</span>
-        <span class="theme-toggle-text">Clair</span>
+        <span class="theme-toggle-icon">🌙</span>
+        <span class="theme-toggle-text">Sombre</span>
       </button>
+      <a href="scanner.html" class="icon-circle-btn" aria-label="Scanner" title="Scanner">📷</a>
       <button type="button" id="navMenuBtn" class="nav-menu-btn" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
     </div>
   </nav>

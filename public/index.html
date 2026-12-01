@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <script>
-    (function(){try{var t=localStorage.getItem('bbq-theme');if(!t&&window.matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
+    (function(){try{var t=localStorage.getItem('bbq-theme')||'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
   </script>
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -20,7 +20,7 @@
 
   <!-- NAV -->
   <nav id="navbar">
-    <a href="#" class="nav-logo">🔥 BBQ Party</a>
+    <a href="#" class="nav-logo">BBQ PARTY 🔥</a>
     <ul class="nav-links">
       <li><a href="#programme">Programme</a></li>
       <li><a href="#billets">Billets</a></li>
@@ -28,10 +28,10 @@
     </ul>
     <div class="nav-right">
       <button type="button" id="themeToggle" class="theme-toggle" aria-label="Changer de thème">
-        <span class="theme-toggle-icon">☀️</span>
-        <span class="theme-toggle-text">Clair</span>
+        <span class="theme-toggle-icon">🌙</span>
+        <span class="theme-toggle-text">Sombre</span>
       </button>
-      <a href="#billets" class="nav-cta desktop-only">🎟️ Réserver</a>
+      <a href="#billets" class="icon-circle-btn" aria-label="Voir les billets" title="Voir les billets">🎟️</a>
       <button type="button" id="navMenuBtn" class="nav-menu-btn" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
     </div>
   </nav>
