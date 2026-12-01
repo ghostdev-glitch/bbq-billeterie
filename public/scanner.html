@@ -17,14 +17,24 @@
   <div id="loader"><div class="loader-ring"></div></div>
 
   <nav id="navbar">
-    <div class="nav-logo">🔥 Contrôle d'accès</div>
+    <a href="admin.html" class="nav-logo">🔥 Contrôle d'accès</a>
+    <ul class="nav-links">
+      <li><a href="admin.html">📊 Dashboard</a></li>
+      <li><a href="index.html">🏠 Site public</a></li>
+    </ul>
     <div class="nav-right">
       <button type="button" id="themeToggle" class="theme-toggle" aria-label="Changer de thème">
         <span class="theme-toggle-icon">☀️</span>
         <span class="theme-toggle-text">Clair</span>
       </button>
+      <button type="button" id="navMenuBtn" class="nav-menu-btn" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
     </div>
   </nav>
+
+  <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
+    <a href="admin.html">📊 Dashboard <span>→</span></a>
+    <a href="index.html">🏠 Site public <span>→</span></a>
+  </div>
 
   <div class="scanner-wrapper">
     <div class="section-header" style="margin-bottom:1.5rem;">

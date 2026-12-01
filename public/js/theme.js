@@ -48,5 +48,32 @@
     applyTheme(getPreferredTheme());
     const btn = document.getElementById('themeToggle');
     if (btn) btn.addEventListener('click', toggleTheme);
+
+    // Mobile Liquid Glass menu
+    const menuBtn = document.getElementById('navMenuBtn');
+    const mobileMenu = document.getElementById('mobileMenu');
+    if (menuBtn && mobileMenu) {
+      const setOpen = (open) => {
+        mobileMenu.classList.toggle('open', open);
+        mobileMenu.setAttribute('aria-hidden', String(!open));
+        menuBtn.setAttribute('aria-expanded', String(open));
+        menuBtn.textContent = open ? '✕' : '☰';
+      };
+
+      menuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setOpen(!mobileMenu.classList.contains('open'));
+      });
+
+      mobileMenu.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => setOpen(false));
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!mobileMenu.contains(e.target) && !menuBtn.contains(e.target)) {
+          setOpen(false);
+        }
+      });
+    }
   });
 })();

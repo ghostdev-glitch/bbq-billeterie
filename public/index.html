@@ -20,19 +20,29 @@
 
   <!-- NAV -->
   <nav id="navbar">
-    <div class="nav-logo">🔥 BBQ Party</div>
+    <a href="#" class="nav-logo">🔥 BBQ Party</a>
+    <ul class="nav-links">
+      <li><a href="#programme">Programme</a></li>
+      <li><a href="#billets">Billets</a></li>
+      <li><a href="#commande">Commander</a></li>
+    </ul>
     <div class="nav-right">
-      <ul class="nav-links">
-        <li><a href="#programme">Programme</a></li>
-        <li><a href="#billets">Billets</a></li>
-        <li><a href="#billets" class="nav-cta">Réserver</a></li>
-      </ul>
       <button type="button" id="themeToggle" class="theme-toggle" aria-label="Changer de thème">
         <span class="theme-toggle-icon">☀️</span>
         <span class="theme-toggle-text">Clair</span>
       </button>
+      <a href="#billets" class="nav-cta desktop-only">🎟️ Réserver</a>
+      <button type="button" id="navMenuBtn" class="nav-menu-btn" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
     </div>
   </nav>
+
+  <!-- MOBILE MENU -->
+  <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
+    <a href="#programme">🔥 Programme <span>→</span></a>
+    <a href="#billets">🎟️ Billets & Tarifs <span>→</span></a>
+    <a href="#commande">💳 Finaliser la commande <span>→</span></a>
+    <a href="#billets" class="nav-cta">🎟️ Réserver maintenant</a>
+  </div>
 
   <!-- HERO -->
   <section class="hero">

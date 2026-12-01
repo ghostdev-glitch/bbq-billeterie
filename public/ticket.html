@@ -16,17 +16,24 @@
   <div id="loader"><div class="loader-ring"></div></div>
 
   <nav id="navbar">
-    <div class="nav-logo">🔥 BBQ Party</div>
+    <a href="index.html" class="nav-logo">🔥 BBQ Party</a>
+    <ul class="nav-links">
+      <li><a href="index.html">← Accueil</a></li>
+      <li><a href="index.html#billets">🎟️ Billets</a></li>
+    </ul>
     <div class="nav-right">
-      <ul class="nav-links">
-        <li><a href="index.html">← Accueil</a></li>
-      </ul>
       <button type="button" id="themeToggle" class="theme-toggle" aria-label="Changer de thème">
         <span class="theme-toggle-icon">☀️</span>
         <span class="theme-toggle-text">Clair</span>
       </button>
+      <button type="button" id="navMenuBtn" class="nav-menu-btn" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
     </div>
   </nav>
+
+  <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
+    <a href="index.html">🏠 Accueil <span>→</span></a>
+    <a href="index.html#billets">🎟️ Acheter un billet <span>→</span></a>
+  </div>
 
   <div class="ticket-wrapper">
     <div id="ticketContainer">
