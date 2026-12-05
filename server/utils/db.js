@@ -29,6 +29,12 @@ if (fs.existsSync(schemaPath)) {
   db.exec(fs.readFileSync(schemaPath, 'utf8'));
 }
 
+// Lightweight column migration for existing databases
+const orderCols = db.prepare('PRAGMA table_info(orders)').all().map(c => c.name);
+if (!orderCols.includes('payment_session_id')) {
+  db.exec('ALTER TABLE orders ADD COLUMN payment_session_id TEXT');
+}
+
 // Auto-seed ticket tiers if empty
 const tierCount = db.prepare('SELECT COUNT(*) AS count FROM ticket_tiers').get().count;
 if (tierCount === 0) {

@@ -356,12 +356,15 @@ document.getElementById('orderForm').addEventListener('submit', async e => {
       startOrderStatusPolling(data.order_number);
 
       if (data.payment_url) {
+        const payLabel = payload.provider === 'ORANGE_MONEY'
+          ? '🟠 Payer avec Orange Money maintenant'
+          : '🌊 Ouvrir Wave maintenant';
         msgEl.innerHTML = `
           ✅ Commande <strong>${data.order_number}</strong> créée !<br/>
           <span style="font-size:.88rem;opacity:.9;">⏳ Cette page affichera automatiquement <strong>« Ticket validé »</strong> dès que votre paiement sera confirmé.</span>
           <div style="margin-top:.7rem;display:flex;flex-wrap:wrap;gap:.5rem;">
             <a href="${data.payment_url}" target="_blank" rel="noopener" class="btn-fire" style="display:inline-block;padding:.5rem 1.1rem;font-size:.88rem;text-decoration:none;">
-              🌊 Ouvrir Wave maintenant
+              ${payLabel}
             </a>
           </div>
         `;

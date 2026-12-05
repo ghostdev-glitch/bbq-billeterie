@@ -6,6 +6,7 @@ const Tier = require('../models/Tier');
 const hmac = require('../utils/hmac');
 const { fulfillOrder, rejectOrder, resendTicketEmail } = require('../services/orderFulfillmentService');
 const { generateQrDataUrl } = require('../services/qrService');
+const { generateTicketPdf } = require('../services/pdfService');
 
 function requireAdminPin(req, res, next) {
   const expectedPin = process.env.ADMIN_PIN || '1234';
@@ -55,7 +56,9 @@ router.get('/stats', (req, res) => {
     .filter(o => o.status === 'PAID')
     .reduce((sum, o) => sum + o.total_amount, 0);
 
-  const totalTicketsSold = Ticket.all().length;
+  const allTickets = Ticket.all();
+  const totalTicketsSold = allTickets.length;
+  const totalTicketsScanned = allTickets.filter(t => t.is_scanned === 1).length;
 
   const tierStats = Tier.all().map(t => ({
     tier_id: t.id,
@@ -69,8 +72,18 @@ router.get('/stats', (req, res) => {
     success: true,
     totalRevenue,
     totalTicketsSold,
+    totalTicketsScanned,
     tierStats,
   });
+});
+
+// GET /api/admin/tickets – list all sold tickets with customer & scan status
+router.get('/tickets', (req, res) => {
+  const tickets = Ticket.allWithDetails().map(t => ({
+    ...t,
+    code: t.qr_token.slice(0, 12).toUpperCase(),
+  }));
+  res.json({ success: true, tickets });
 });
 
 // GET /api/admin/orders – list all orders for the dashboard
@@ -165,6 +178,31 @@ router.get('/orders/:orderNumber/text-ticket', async (req, res) => {
     ].join('\n');
 
     res.json({ success: true, phone: order.customer_phone, text, tickets: ticketItems });
+  } catch (e) {
+    res.status(500).json({ success: false, message: e.message });
+  }
+});
+
+// GET /api/admin/orders/:orderNumber/pdf – download official PDF ticket for recovery
+router.get('/orders/:orderNumber/pdf', async (req, res) => {
+  try {
+    const order = Order.findByOrderNumber(req.params.orderNumber);
+    if (!order) return res.status(404).json({ success: false, message: 'Commande introuvable' });
+    if (order.status !== 'PAID') {
+      return res.status(400).json({ success: false, message: 'Validez d\'abord la commande avant de télécharger le PDF.' });
+    }
+
+    const rawTickets = Ticket.allByOrder(order.id);
+    const tickets = await Promise.all(rawTickets.map(async (t) => ({
+      ...t,
+      qr_image: await generateQrDataUrl(t.qr_token),
+    })));
+
+    const tierMap = {};
+    Tier.all().forEach((tier) => { tierMap[tier.id] = tier; });
+
+    const pdfPath = await generateTicketPdf({ order, tickets, tierMap });
+    res.download(pdfPath, `billet-${order.order_number}.pdf`);
   } catch (e) {
     res.status(500).json({ success: false, message: e.message });
   }

@@ -6,7 +6,7 @@ const ORANGE_MONEY_NUMBER = process.env.ORANGE_MONEY_NUMBER || '+221778332412';
 /**
  * Generate payment URL / instructions for Wave or Orange Money.
  * - Wave: redirects to the official Wave merchant link with the order amount.
- * - Orange Money: provides the recipient number (+221778332412) and order reference.
+ * - Orange Money: provides the recipient number and order reference.
  */
 async function createPayment({ amount, orderNumber, provider }) {
   if (provider === 'WAVE') {

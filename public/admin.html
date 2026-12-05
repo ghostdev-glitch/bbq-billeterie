@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard – Barbecue Party 🔥</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <script>
     (function(){try{var t=localStorage.getItem('bbq-theme')||'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
   </script>
@@ -46,6 +46,7 @@
     <div class="stats-grid" id="statsGrid">
       <div class="stat-card"><div class="stat-label">Revenu total</div><div class="stat-value" id="kpi-revenue">—</div></div>
       <div class="stat-card"><div class="stat-label">Billets vendus</div><div class="stat-value" id="kpi-tickets">—</div></div>
+      <div class="stat-card"><div class="stat-label">Billets scannés</div><div class="stat-value" id="kpi-scanned">—</div></div>
       <div class="stat-card"><div class="stat-label">Commandes payées</div><div class="stat-value" id="kpi-orders">—</div></div>
       <div class="stat-card"><div class="stat-label">Prochaine mise à jour</div><div class="stat-value" id="kpi-refresh" style="font-size:1.2rem">—</div></div>
     </div>
@@ -54,13 +55,45 @@
     <div class="section-header" style="text-align:left;margin:3rem 0 1rem;">
       <h3 style="font-family:'Montserrat',sans-serif;font-size:1.3rem;">Répartition par catégorie</h3>
     </div>
-    <div id="tierTable"></div>
+    <div class="table-scroll" id="tierTable"></div>
 
-    <!-- Orders list -->
-    <div class="section-header" style="text-align:left;margin:3rem 0 1rem;">
-      <h3 style="font-family:'Montserrat',sans-serif;font-size:1.3rem;">Dernières commandes</h3>
+    <!-- Search & Filter Toolbar -->
+    <div class="admin-toolbar">
+      <input type="search" id="adminSearch" class="admin-search-input" placeholder="🔍 Rechercher par nom, téléphone, email, n° commande ou code billet..." />
+      <select id="statusFilter" class="admin-select" aria-label="Filtrer par statut">
+        <option value="ALL">Tous les statuts</option>
+        <option value="PAID">Payées (PAID)</option>
+        <option value="PENDING">En attente (PENDING)</option>
+        <option value="FAILED">Refusées (FAILED)</option>
+      </select>
+      <button type="button" id="refreshNowBtn" class="btn-outline" style="padding:.68rem 1.1rem;font-size:.85rem;">🔄 Actualiser</button>
     </div>
-    <div id="ordersTable"></div>
+
+    <!-- Tabs: Billets vendus / Historique complet des commandes -->
+    <div class="admin-tabs" role="tablist">
+      <button type="button" class="admin-tab active" data-tab="tickets" role="tab" aria-selected="true">
+        🎟️ Billets vendus <span class="tab-badge" id="ticketsCountBadge">0</span>
+      </button>
+      <button type="button" class="admin-tab" data-tab="orders" role="tab" aria-selected="false">
+        🧾 Historique commandes <span class="tab-badge" id="ordersCountBadge">0</span>
+      </button>
+    </div>
+
+    <!-- Sold Tickets Table -->
+    <div id="ticketsPanel" class="admin-panel">
+      <p style="font-size:.85rem;color:var(--muted);margin-bottom:.6rem;">
+        Tous les billets générés. En cas de problème technique, renvoyez directement le billet par <strong>Email</strong>, <strong>WhatsApp / SMS</strong> ou téléchargez le <strong>PDF</strong>.
+      </p>
+      <div class="table-scroll" id="ticketsTable"></div>
+    </div>
+
+    <!-- Full Orders History Table -->
+    <div id="ordersPanel" class="admin-panel" style="display:none;">
+      <p style="font-size:.85rem;color:var(--muted);margin-bottom:.6rem;">
+        Historique complet de toutes les commandes (validées, en attente ou refusées).
+      </p>
+      <div class="table-scroll" id="ordersTable"></div>
+    </div>
   </div>
 
   <footer>

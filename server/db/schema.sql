@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS orders (
     customer_email TEXT NOT NULL,
     total_amount INTEGER NOT NULL,
     payment_provider TEXT CHECK (payment_provider IN ('WAVE','ORANGE_MONEY')),
+    payment_session_id TEXT,
     status TEXT CHECK (status IN ('PENDING','PAID','FAILED')) DEFAULT 'PENDING',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );

@@ -32,6 +32,36 @@ class Ticket {
   static allByOrder(orderId) {
     return db.prepare('SELECT * FROM tickets WHERE order_id = ?').all(orderId);
   }
+
+  static all() {
+    return db.prepare('SELECT * FROM tickets').all();
+  }
+
+  static allWithDetails() {
+    return db.prepare(`
+      SELECT
+        t.id,
+        t.order_id,
+        t.tier_id,
+        t.qr_token,
+        t.is_scanned,
+        t.scanned_at,
+        t.created_at,
+        o.order_number,
+        o.customer_name,
+        o.customer_phone,
+        o.customer_email,
+        o.total_amount,
+        o.payment_provider,
+        o.status AS order_status,
+        tt.name AS tier_name,
+        tt.price_fcfa
+      FROM tickets t
+      JOIN orders o ON o.id = t.order_id
+      JOIN ticket_tiers tt ON tt.id = t.tier_id
+      ORDER BY t.created_at DESC, t.id DESC
+    `).all();
+  }
 }
 
 module.exports = Ticket;

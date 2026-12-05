@@ -23,6 +23,11 @@ class Order {
     stmt.run(status, orderId);
   }
 
+  static setPaymentSessionId(orderId, sessionId) {
+    const stmt = db.prepare('UPDATE orders SET payment_session_id = ? WHERE id = ?');
+    stmt.run(sessionId, orderId);
+  }
+
   static all() {
     return db.prepare('SELECT * FROM orders').all();
   }
