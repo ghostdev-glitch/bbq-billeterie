@@ -64,8 +64,8 @@ document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
 
 // In‑memory fallback tiers (used if the API is down)
 const FALLBACK_TIERS = [
-  { id: 1, name: 'Pass Simple (PV)', description: 'Accès général à la soirée BBQ.', price_fcfa: 3500, available: 200, emoji: '🎟️', featured: false },
-  { id: 2, name: 'Pass VIP (JJ)',     description: 'Grill + boissons premium + espace VIP.', price_fcfa: 4000, available: 100, emoji: '🌟', featured: true  },
+  { id: 1, name: 'Pass Simple (PV)', description: 'Prévente · Accès général à la soirée BBQ – Grillades + DJ Set.', price_fcfa: 3500, available: 200, emoji: '🎟️', featured: false },
+  { id: 2, name: 'Pass Jour J (JJ)', description: 'Même formule que le PV — tarif appliqué le jour de l’événement.', price_fcfa: 4000, available: 100, emoji: '🔥', featured: true  },
 ];
 
 let tiers = [];
@@ -78,7 +78,7 @@ async function fetchTiers() {
     if (data.success && data.tiers.length > 0) {
       return data.tiers.map((t, i) => ({
         ...t,
-        emoji: i === 0 ? '🎟️' : '🌟',
+        emoji: i === 0 ? '🎟️' : '🔥',
         featured: i === 1,
       }));
     }
@@ -90,7 +90,7 @@ function renderTierCard(tier) {
   const card = document.createElement('div');
   card.className = `tier-card${tier.featured ? ' featured' : ''} reveal`;
   card.innerHTML = `
-    ${tier.featured ? '<div class="tier-featured-badge">⭐ Populaire</div>' : ''}
+    ${tier.featured ? '<div class="tier-featured-badge">📅 Tarif Jour J</div>' : ''}
     <div class="tier-emoji">${tier.emoji}</div>
     <div class="tier-name">${tier.name}</div>
     <div class="tier-desc">${tier.description || ''}</div>
@@ -100,7 +100,6 @@ function renderTierCard(tier) {
       <span class="counter-qty" id="qty-${tier.id}">0</span>
       <button class="counter-btn incr" data-id="${tier.id}">+</button>
     </div>
-    <div class="tier-remain"><span class="remain-dot"></span>${tier.available} places restantes</div>
   `;
   return card;
 }
@@ -141,6 +140,8 @@ function updateUI() {
   }
 }
 
+let tiersClickBound = false;
+
 async function initTiers() {
   tiers = await fetchTiers();
   const container = document.getElementById('tiersContainer');
@@ -154,22 +155,26 @@ async function initTiers() {
   // Re‑observe new cards
   container.querySelectorAll('.reveal').forEach(el => observer.observe(el));
 
-  // Counter buttons
-  container.addEventListener('click', e => {
-    const btn = e.target.closest('.counter-btn');
-    if (!btn) return;
-    const tierId = btn.dataset.id;
-    const tier   = tiers.find(t => t.id == tierId);
-    let qty = selected[tierId] || 0;
-    if (btn.classList.contains('incr')) {
-      if (qty < (tier?.available || 99)) qty++;
-    } else {
-      if (qty > 0) qty--;
-    }
-    selected[tierId] = qty;
-    document.getElementById(`qty-${tierId}`).textContent = qty;
-    updateUI();
-  });
+  // Counter buttons (bind once so re-initializing after an order never duplicates clicks)
+  if (!tiersClickBound) {
+    tiersClickBound = true;
+    container.addEventListener('click', e => {
+      const btn = e.target.closest('.counter-btn');
+      if (!btn) return;
+      const tierId = btn.dataset.id;
+      const tier   = tiers.find(t => t.id == tierId);
+      let qty = selected[tierId] || 0;
+      if (btn.classList.contains('incr')) {
+        if (qty < (tier?.available || 99)) qty++;
+      } else {
+        if (qty > 0) qty--;
+      }
+      selected[tierId] = qty;
+      const qtyEl = document.getElementById(`qty-${tierId}`);
+      if (qtyEl) qtyEl.textContent = qty;
+      updateUI();
+    });
+  }
 }
 initTiers();
 
@@ -249,6 +254,49 @@ function startOrderStatusPolling(orderNumber) {
   orderPollTimer = setTimeout(poll, 3000);
 }
 
+function showSiteNotification(order) {
+  let toast = document.getElementById('bbqTicketToast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'bbqTicketToast';
+    toast.style.cssText = [
+      'position:fixed',
+      'top:5.2rem',
+      'right:1.2rem',
+      'z-index:999',
+      'max-width:380px',
+      'width:calc(100% - 2.4rem)',
+      'padding:1rem 1.2rem',
+      'border-radius:18px',
+      'background:var(--bg-elevated)',
+      'backdrop-filter:var(--glass-blur)',
+      '-webkit-backdrop-filter:var(--glass-blur)',
+      'border:1px solid var(--border-strong)',
+      'box-shadow:var(--shadow)',
+      'color:var(--white)',
+      'animation:fadeDown .35s ease both',
+    ].join(';');
+    document.body.appendChild(toast);
+  }
+
+  toast.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem;">
+      <div>
+        <div style="font-weight:700;font-size:.98rem;margin-bottom:.25rem;">✅ Billet validé et envoyé !</div>
+        <div style="font-size:.85rem;color:var(--muted);line-height:1.45;">
+          Commande <strong>${order.order_number}</strong> confirmée. Votre billet QR Code a été envoyé à <strong>${order.customer_email}</strong>.
+        </div>
+        <div style="margin-top:.7rem;display:flex;gap:.5rem;flex-wrap:wrap;">
+          <button type="button" onclick="resetOrderForNewPurchase();document.getElementById('bbqTicketToast')?.remove();" class="btn-fire" style="padding:.45rem .95rem;font-size:.82rem;">
+            🎟️ Nouvelle commande
+          </button>
+        </div>
+      </div>
+      <button type="button" onclick="this.closest('#bbqTicketToast')?.remove()" aria-label="Fermer" style="background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:1.1rem;line-height:1;">✕</button>
+    </div>
+  `;
+}
+
 function showValidatedTicketOnCheckout(order) {
   const msgEl = document.getElementById('formMsg');
   const submitBtn = document.querySelector('#orderForm button[type="submit"]');
@@ -257,22 +305,24 @@ function showValidatedTicketOnCheckout(order) {
     submitBtn.disabled = false;
   }
 
-  // Refresh available ticket quantities
+  // Refresh available ticket quantities and reset cart cleanly without page reload
   selected = {};
-  updateCart();
-  loadTiers();
+  updateUI();
+  initTiers();
+
+  showSiteNotification(order);
 
   msgEl.className = 'form-msg success';
   msgEl.innerHTML = `
     <div style="text-align:center;padding:.4rem 0;">
-      <div style="font-size:1.35rem;font-weight:800;margin-bottom:.35rem;">✅ Ticket validé !</div>
+      <div style="font-size:1.35rem;font-weight:800;margin-bottom:.35rem;">✅ Ticket validé et envoyé !</div>
       <div style="font-size:.92rem;line-height:1.5;">
         Commande <strong>${order.order_number}</strong> confirmée pour <strong>${order.customer_name}</strong>.<br/>
-        Votre billet avec QR Code a été envoyé par email (<strong>${order.customer_email}</strong>) et est prêt pour WhatsApp.
+        Votre billet avec QR Code a été envoyé par email à <strong>${order.customer_email}</strong>.
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin-top:1rem;">
         <button type="button" onclick="resetOrderForNewPurchase()" class="btn-fire" style="padding:.65rem 1.3rem;font-size:.92rem;">
-          🎟️ Effectuer une autre commande
+          🎟️ Faire une autre commande
         </button>
         <a href="ticket.html?order=${encodeURIComponent(order.order_number)}" class="btn-outline" style="padding:.6rem 1.1rem;font-size:.88rem;text-decoration:none;">
           📄 Voir le récapitulatif
@@ -287,13 +337,22 @@ function resetOrderForNewPurchase() {
   if (orderPollTimer) clearTimeout(orderPollTimer);
   sessionStorage.removeItem('bbq_pending_order');
   selected = {};
-  updateCart();
-  document.getElementById('orderForm').reset();
+  document.getElementById('orderForm')?.reset();
+  const detailsEl = document.getElementById('paymentDetails');
+  if (detailsEl) {
+    detailsEl.style.display = 'none';
+    detailsEl.innerHTML = '';
+  }
   const msgEl = document.getElementById('formMsg');
-  msgEl.className = 'form-msg';
-  msgEl.innerHTML = '';
-  loadTiers();
-  document.getElementById('tickets')?.scrollIntoView({ behavior: 'smooth' });
+  if (msgEl) {
+    msgEl.className = 'form-msg';
+    msgEl.innerHTML = '';
+  }
+  const toast = document.getElementById('bbqTicketToast');
+  if (toast) toast.remove();
+  updateUI();
+  initTiers();
+  document.getElementById('billets')?.scrollIntoView({ behavior: 'smooth' });
 }
 
 // Resume polling if customer returns to the purchase page with a pending order
