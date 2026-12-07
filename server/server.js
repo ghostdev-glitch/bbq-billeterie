@@ -29,6 +29,17 @@ app.use('/api/webhooks', paymentRouter);
 app.use('/api/tickets', ticketsRouter);
 app.use('/api/admin', adminRouter);
 
+// Clean page routes without .html extension
+app.get('/scanner', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'scanner.html'));
+});
+app.get('/admin', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'admin.html'));
+});
+app.get('/ticket', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'ticket.html'));
+});
+
 // Fallback for SPA routes
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));

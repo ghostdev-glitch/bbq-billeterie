@@ -786,12 +786,51 @@ nav.scrolled {
   min-height: 100vh; display: flex; flex-direction: column;
   align-items: center; justify-content: center; padding: 7rem 1rem 2.5rem;
 }
+.scanner-app {
+  width: 100%; max-width: 400px; display: flex; flex-direction: column; align-items: center;
+}
+.scanner-pin-card {
+  width: 100%; max-width: 380px; padding: 1.8rem 1.4rem; text-align: center;
+  border-radius: 20px; border: 1.5px solid var(--border);
+  background: var(--bg-card); box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+}
+.scanner-pin-form {
+  display: flex; flex-direction: column; gap: .7rem;
+}
+.scanner-pin-error {
+  margin-top: .75rem; font-size: .86rem; font-weight: 600; color: var(--msg-err-text);
+}
+.scanner-controls {
+  width: 100%; max-width: 380px; display: flex; flex-wrap: wrap;
+  gap: .55rem; margin-bottom: .9rem; justify-content: center;
+}
+.scanner-select {
+  width: 100%; padding: .68rem .95rem; border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-input); color: var(--white);
+  font-size: .88rem; font-weight: 600; outline: none;
+}
+.scanner-ctrl-btn {
+  flex: 1 1 150px; display: inline-flex; align-items: center; justify-content: center;
+  gap: .35rem; padding: .7rem .9rem; font-size: .86rem; border-radius: 12px; text-align: center;
+}
 #reader {
-  width: 100%; max-width: 380px; border-radius: 20px; overflow: hidden;
+  width: 100%; max-width: 380px; min-height: 260px; border-radius: 20px; overflow: hidden;
   border: 1.5px solid var(--border);
   box-shadow: var(--glass-shadow);
-  background: var(--bg-card);
-  backdrop-filter: var(--glass-blur);
+  background: #0d1112;
+  display: block;
+  position: relative;
+}
+#reader video {
+  width: 100% !important; height: auto !important; display: block;
+  object-fit: cover; border-radius: 18px;
+}
+.reader-placeholder {
+  min-height: 260px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  text-align: center; padding: 2rem 1.25rem; color: #c7d0ce; font-size: .92rem; line-height: 1.5;
 }
 .scanner-manual-row {
   width: 100%; max-width: 380px; margin-top: 1.2rem; display: flex; gap: .55rem;

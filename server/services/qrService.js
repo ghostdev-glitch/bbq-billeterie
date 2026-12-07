@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const QRCode = require('qrcode');
 const hmac = require('../utils/hmac');
 
@@ -16,11 +17,17 @@ async function generateQrDataUrl(token) {
 
 /**
  * Generate a signed QR token for a ticket.
- * Payload: {orderId, tierId, ticketId, createdAt}
+ * Payload: {orderId, tierId, ticketId, ts, nonce}
  * Returns the token string and a base64 PNG data URL.
  */
 async function generateTokenAndQr({orderId, tierId, ticketId}) {
-  const payload = {orderId, tierId, ticketId, ts: Date.now()};
+  const payload = {
+    orderId,
+    tierId,
+    ticketId,
+    ts: Date.now(),
+    nonce: crypto.randomBytes(12).toString('hex'),
+  };
   const token = hmac.sign(payload);
   const qrDataUrl = await generateQrDataUrl(token);
   return {token, qrDataUrl};

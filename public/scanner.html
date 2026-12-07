@@ -10,7 +10,7 @@
     (function(){try{var t=localStorage.getItem('bbq-theme')||'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
   </script>
   <link rel="stylesheet" href="css/style.css" />
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/minified/html5-qrcode.min.js"></script>
+  <script src="vendor/html5-qrcode.min.js" defer></script>
 </head>
 <body>
 
@@ -44,24 +44,78 @@
       <p class="section-subtitle">Pointez la caméra sur le QR Code du participant.</p>
     </div>
 
-    <div id="reader"></div>
-
-    <div class="scanner-manual-row">
-      <input type="text" id="manualCodeInput" class="scanner-manual-input" placeholder="Ou code du ticket écrit (ex: A1B2C3...)" />
-      <button class="btn-fire" style="padding:.75rem 1.1rem;border-radius:12px;" onclick="verifyManualCode()">Vérifier</button>
+    <!-- PIN Gate Card (no blocking browser prompt) -->
+    <div id="pinGateCard" class="scanner-pin-card" style="display:none;">
+      <div style="font-size:2.4rem;margin-bottom:.6rem;">🔐</div>
+      <h3 style="margin-bottom:.4rem;">Accès agent requis</h3>
+      <p style="font-size:.88rem;color:var(--muted);margin-bottom:1.1rem;">
+        Entrez le code PIN pour activer le scanner de contrôle d'entrée.
+      </p>
+      <form id="pinForm" class="scanner-pin-form">
+        <input
+          type="password"
+          id="pinInput"
+          inputmode="numeric"
+          autocomplete="off"
+          class="scanner-manual-input"
+          placeholder="Code PIN (ex: 1234)"
+          required
+        />
+        <button type="submit" id="pinSubmitBtn" class="btn-fire" style="padding:.82rem 1.2rem;border-radius:12px;">
+          Déverrouiller
+        </button>
+      </form>
+      <p id="pinError" class="scanner-pin-error" style="display:none;"></p>
     </div>
 
-    <div id="result">
-      <span class="result-icon" id="resultIcon"></span>
-      <div id="resultText"></div>
-    </div>
+    <!-- Main Scanner App -->
+    <div id="scannerApp" class="scanner-app" style="display:none;">
+      <div class="scanner-controls">
+        <select id="cameraSelect" class="scanner-select" aria-label="Choisir la caméra" style="display:none;"></select>
+        <button type="button" id="cameraToggleBtn" class="btn-fire scanner-ctrl-btn">
+          📷 Activer la caméra
+        </button>
+        <label for="qrFileInput" class="btn-outline scanner-ctrl-btn" style="cursor:pointer;">
+          📸 Scanner une photo
+        </label>
+        <input type="file" id="qrFileInput" accept="image/*" capture="environment" hidden />
+      </div>
 
-    <button class="btn-outline" id="resetBtn" style="margin-top:1.4rem;display:none;" onclick="resetScanner()">
-      🔄 Scanner un autre billet
-    </button>
+      <div id="reader">
+        <div id="readerPlaceholder" class="reader-placeholder">
+          <div style="font-size:2.3rem;margin-bottom:.5rem;">📷</div>
+          <p id="cameraStatusText">Préparation de la caméra…</p>
+        </div>
+      </div>
+
+      <div id="fileScanHelper" style="display:none;"></div>
+
+      <div class="scanner-manual-row">
+        <input
+          type="text"
+          id="manualCodeInput"
+          class="scanner-manual-input"
+          placeholder="Ou code du ticket écrit (ex: A1B2C3...)"
+          autocomplete="off"
+          autocapitalize="characters"
+        />
+        <button type="button" id="manualVerifyBtn" class="btn-fire" style="padding:.75rem 1.1rem;border-radius:12px;">
+          Vérifier
+        </button>
+      </div>
+
+      <div id="result">
+        <span class="result-icon" id="resultIcon"></span>
+        <div id="resultText"></div>
+      </div>
+
+      <button type="button" class="btn-outline" id="resetBtn" style="margin-top:1.4rem;display:none;">
+        🔄 Scanner un autre billet
+      </button>
+    </div>
   </div>
 
   <script src="js/theme.js"></script>
-  <script src="js/scanner.js"></script>
+  <script src="js/scanner.js" defer></script>
 </body>
 </html>

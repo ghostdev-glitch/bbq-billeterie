@@ -2,9 +2,34 @@ const express = require('express');
 const router = express.Router();
 const Ticket = require('../models/Ticket');
 const Order = require('../models/Order');
+const Tier = require('../models/Tier');
+
+function isValidAgentPin(pin) {
+  const expectedPin = process.env.ADMIN_PIN || '1234';
+  return typeof pin === 'string' && pin === expectedPin;
+}
+
+// POST /api/tickets/verify-pin – validate agent/admin PIN against server config
+router.post('/verify-pin', (req, res) => {
+  const pin = req.body?.pin || req.headers['x-admin-pin'];
+  if (!isValidAgentPin(pin)) {
+    return res.status(401).json({ success: false, message: 'Code PIN agent incorrect.' });
+  }
+  res.json({ success: true });
+});
 
 // POST /api/tickets/scan – payload { qr_token }
 router.post('/scan', (req, res) => {
+  const providedPin = req.headers['x-admin-pin'];
+  if (!isValidAgentPin(providedPin)) {
+    return res.status(401).json({
+      success: false,
+      authorized: false,
+      reason: 'unauthorized',
+      message: 'PIN agent invalide ou expiré.',
+    });
+  }
+
   const { qr_token } = req.body;
   if (!qr_token) return res.status(400).json({ success: false, authorized: false, reason: 'missing_token', message: 'qr_token missing' });
 
@@ -12,7 +37,7 @@ router.post('/scan', (req, res) => {
   if (!ticket) return res.status(404).json({ success: false, authorized: false, reason: 'not_found', message: 'Ticket not found' });
 
   const order = Order.findById(ticket.order_id);
-  const tier = require('../models/Tier').findById(ticket.tier_id);
+  const tier = Tier.findById(ticket.tier_id);
 
   if (!order || order.status !== 'PAID') {
     return res.status(403).json({
