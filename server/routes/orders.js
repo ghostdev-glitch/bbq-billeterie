@@ -1,13 +1,12 @@
 const express = require('express');
 const router = express.Router();
+const crypto = require('crypto');
+const db = require('../utils/db');
 const Order = require('../models/Order');
 const Tier = require('../models/Tier');
 const { createPayment } = require('../services/paymentService');
 const { notifyAdminNewOrder } = require('../services/emailService');
 const hmac = require('../utils/hmac');
-const fs = require('fs');
-const path = require('path');
-const crypto = require('crypto');
 
 // Helper to generate a unique order number
 function generateOrderNumber() {
@@ -15,59 +14,83 @@ function generateOrderNumber() {
   return `BBQ-${Date.now()}-${rnd}`;
 }
 
-// POST /api/orders – create pending order & reserve tickets
+function normalizeOrderItems(items) {
+  const merged = new Map();
+  for (const raw of items) {
+    const tierId = Number(raw?.tier_id);
+    const quantity = Number(raw?.quantity);
+    if (!Number.isInteger(tierId) || tierId <= 0 || !Number.isInteger(quantity) || quantity < 1 || quantity > 50) {
+      return null;
+    }
+    merged.set(tierId, (merged.get(tierId) || 0) + quantity);
+  }
+  return Array.from(merged.entries()).map(([tier_id, quantity]) => ({ tier_id, quantity }));
+}
+
+// POST /api/orders – create pending order & reserve tickets atomically
 router.post('/', async (req, res) => {
   try {
     const { customer_name, customer_phone, customer_email, items, provider } = req.body;
-    // items = [{ tier_id, quantity }]
+    const normalizedItems = Array.isArray(items) && items.length > 0 ? normalizeOrderItems(items) : null;
+
     if (
       !customer_name ||
       !customer_phone ||
       !customer_email ||
-      !Array.isArray(items) ||
-      items.length === 0 ||
+      !normalizedItems ||
+      normalizedItems.length === 0 ||
       !['WAVE', 'ORANGE_MONEY'].includes(provider)
     ) {
       return res.status(400).json({ success: false, message: 'Invalid payload' });
     }
 
-    // Reserve stock and compute total amount
-    let totalAmount = 0;
-    for (const { tier_id, quantity } of items) {
-      const tier = Tier.findById(tier_id);
-      if (!tier) return res.status(400).json({ success: false, message: 'Invalid tier_id' });
-      const available = tier.total_quantity - tier.sold_quantity - tier.reserved_quantity;
-      if (available < quantity) {
-        return res.status(400).json({ success: false, message: `Not enough seats for ${tier.name}` });
-      }
-      const reserved = Tier.reserve(tier_id, quantity);
-      if (!reserved) return res.status(500).json({ success: false, message: 'Reservation failed' });
-      totalAmount += tier.price_fcfa * quantity;
-    }
-
     const orderNumber = generateOrderNumber();
-    const order = Order.create({
-      orderNumber,
-      customerName: customer_name,
-      customerPhone: customer_phone,
-      customerEmail: customer_email,
-      totalAmount,
-      paymentProvider: provider,
+
+    const { order, totalAmount, summaryParts } = await db.transaction(async (tx) => {
+      let computedTotal = 0;
+      const parts = [];
+
+      for (const { tier_id, quantity } of normalizedItems) {
+        const tier = await Tier.findById(tier_id, tx);
+        if (!tier) {
+          const err = new Error('Invalid tier_id');
+          err.statusCode = 400;
+          throw err;
+        }
+        const available = tier.total_quantity - tier.sold_quantity - tier.reserved_quantity;
+        if (available < quantity) {
+          const err = new Error(`Not enough seats for ${tier.name}`);
+          err.statusCode = 400;
+          throw err;
+        }
+        const reserved = await Tier.reserve(tier_id, quantity, tx);
+        if (!reserved) {
+          const err = new Error(`Not enough seats for ${tier.name}`);
+          err.statusCode = 400;
+          throw err;
+        }
+        computedTotal += tier.price_fcfa * quantity;
+        parts.push(`${quantity}x ${tier.name}`);
+      }
+
+      const createdOrder = await Order.create(
+        {
+          orderNumber,
+          customerName: String(customer_name).trim(),
+          customerPhone: String(customer_phone).trim(),
+          customerEmail: String(customer_email).trim(),
+          totalAmount: computedTotal,
+          paymentProvider: provider,
+          items: normalizedItems,
+        },
+        tx
+      );
+
+      return { order: createdOrder, totalAmount: computedTotal, summaryParts: parts };
     });
 
-    // Persist ordered items for later ticket generation
-    const itemsDir = path.resolve(__dirname, '..', 'orders_items');
-    if (!fs.existsSync(itemsDir)) fs.mkdirSync(itemsDir, { recursive: true });
-    const itemsPath = path.join(itemsDir, `${orderNumber}.json`);
-    fs.writeFileSync(itemsPath, JSON.stringify(items, null, 2));
-
     // Notify organizer by email with a signed 1-click validation link
-    const itemsSummary = items
-      .map(({ tier_id, quantity }) => {
-        const tier = Tier.findById(tier_id);
-        return `${quantity}x ${tier ? tier.name : 'Billet'}`;
-      })
-      .join(', ');
+    const itemsSummary = summaryParts.join(', ');
     const sig = hmac.sign({ action: 'approve', orderNumber });
     const baseUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
     const approveUrl = `${baseUrl}/api/admin/approve?order=${encodeURIComponent(orderNumber)}&sig=${encodeURIComponent(sig)}`;
@@ -95,6 +118,9 @@ router.post('/', async (req, res) => {
       payment_instructions: payment.instructions,
     });
   } catch (e) {
+    if (e.statusCode) {
+      return res.status(e.statusCode).json({ success: false, message: e.message });
+    }
     console.error(e);
     res.status(500).json({ success: false, message: 'Server error' });
   }
@@ -102,22 +128,27 @@ router.post('/', async (req, res) => {
 
 // GET /api/orders/:orderNumber – fetch order status only (tickets are sent exclusively by email)
 router.get('/:orderNumber', async (req, res) => {
-  const { orderNumber } = req.params;
-  const order = Order.findByOrderNumber(orderNumber);
-  if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
+  try {
+    const { orderNumber } = req.params;
+    const order = await Order.findByOrderNumber(orderNumber);
+    if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
 
-  res.json({
-    success: true,
-    paid: order.status === 'PAID',
-    order: {
-      order_number: order.order_number,
-      customer_name: order.customer_name,
-      customer_email: order.customer_email,
-      total_amount: order.total_amount,
-      payment_provider: order.payment_provider,
-      status: order.status,
-    },
-  });
+    res.json({
+      success: true,
+      paid: order.status === 'PAID',
+      order: {
+        order_number: order.order_number,
+        customer_name: order.customer_name,
+        customer_email: order.customer_email,
+        total_amount: order.total_amount,
+        payment_provider: order.payment_provider,
+        status: order.status,
+      },
+    });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
 });
 
 module.exports = router;

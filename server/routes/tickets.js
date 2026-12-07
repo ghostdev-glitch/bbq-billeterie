@@ -5,13 +5,13 @@ const Order = require('../models/Order');
 const Tier = require('../models/Tier');
 
 function isValidAgentPin(pin) {
-  const expectedPin = process.env.ADMIN_PIN || '1234';
-  return typeof pin === 'string' && pin === expectedPin;
+  const expectedPin = (process.env.SCANNER_PIN || process.env.ADMIN_PIN || '1234').trim();
+  return typeof pin === 'string' && pin.trim() === expectedPin;
 }
 
 // POST /api/tickets/verify-pin – validate agent/admin PIN against server config
 router.post('/verify-pin', (req, res) => {
-  const pin = req.body?.pin || req.headers['x-admin-pin'];
+  const pin = req.body?.pin ?? req.headers['x-admin-pin'];
   if (!isValidAgentPin(pin)) {
     return res.status(401).json({ success: false, message: 'Code PIN agent incorrect.' });
   }
@@ -19,69 +19,78 @@ router.post('/verify-pin', (req, res) => {
 });
 
 // POST /api/tickets/scan – payload { qr_token }
-router.post('/scan', (req, res) => {
-  const providedPin = req.headers['x-admin-pin'];
-  if (!isValidAgentPin(providedPin)) {
-    return res.status(401).json({
-      success: false,
-      authorized: false,
-      reason: 'unauthorized',
-      message: 'PIN agent invalide ou expiré.',
-    });
-  }
+router.post('/scan', async (req, res) => {
+  try {
+    const providedPin = req.headers['x-admin-pin'];
+    if (!isValidAgentPin(providedPin)) {
+      return res.status(401).json({
+        success: false,
+        authorized: false,
+        reason: 'unauthorized',
+        message: 'PIN agent invalide ou expiré.',
+      });
+    }
 
-  const { qr_token } = req.body;
-  if (!qr_token) return res.status(400).json({ success: false, authorized: false, reason: 'missing_token', message: 'qr_token missing' });
+    const { qr_token } = req.body;
+    if (!qr_token) {
+      return res.status(400).json({ success: false, authorized: false, reason: 'missing_token', message: 'qr_token missing' });
+    }
 
-  const ticket = Ticket.findByToken(qr_token);
-  if (!ticket) return res.status(404).json({ success: false, authorized: false, reason: 'not_found', message: 'Ticket not found' });
+    const ticket = await Ticket.findByToken(qr_token);
+    if (!ticket) {
+      return res.status(404).json({ success: false, authorized: false, reason: 'not_found', message: 'Ticket not found' });
+    }
 
-  const order = Order.findById(ticket.order_id);
-  const tier = Tier.findById(ticket.tier_id);
+    const order = await Order.findById(ticket.order_id);
+    const tier = await Tier.findById(ticket.tier_id);
 
-  if (!order || order.status !== 'PAID') {
-    return res.status(403).json({
-      success: false,
-      authorized: false,
-      reason: 'unpaid',
-      message: 'Commande non validée',
-    });
-  }
+    if (!order || order.status !== 'PAID') {
+      return res.status(403).json({
+        success: false,
+        authorized: false,
+        reason: 'unpaid',
+        message: 'Commande non validée',
+      });
+    }
 
-  if (ticket.is_scanned) {
-    return res.json({
-      success: false,
-      authorized: false,
-      reason: 'already_scanned',
-      scanned_at: ticket.scanned_at,
+    if (ticket.is_scanned) {
+      return res.json({
+        success: false,
+        authorized: false,
+        reason: 'already_scanned',
+        scanned_at: ticket.scanned_at,
+        order_number: order.order_number,
+        customer_name: order.customer_name,
+        tier_name: tier ? tier.name : 'Pass',
+      });
+    }
+
+    // Atomically mark as scanned only if is_scanned = 0 (strictly 1 scan max)
+    const claimed = await Ticket.markScannedIfUnused(ticket.id);
+    if (!claimed) {
+      const fresh = await Ticket.findById(ticket.id);
+      return res.json({
+        success: false,
+        authorized: false,
+        reason: 'already_scanned',
+        scanned_at: fresh ? fresh.scanned_at : null,
+        order_number: order.order_number,
+        customer_name: order.customer_name,
+        tier_name: tier ? tier.name : 'Pass',
+      });
+    }
+
+    res.json({
+      success: true,
+      authorized: true,
       order_number: order.order_number,
       customer_name: order.customer_name,
       tier_name: tier ? tier.name : 'Pass',
     });
+  } catch (e) {
+    console.error('[tickets/scan] Error:', e);
+    res.status(500).json({ success: false, authorized: false, reason: 'server_error', message: 'Server error' });
   }
-
-  // Atomically mark as scanned only if is_scanned = 0 (strictly 1 scan max)
-  const claimed = Ticket.markScannedIfUnused(ticket.id);
-  if (!claimed) {
-    const fresh = Ticket.findById(ticket.id);
-    return res.json({
-      success: false,
-      authorized: false,
-      reason: 'already_scanned',
-      scanned_at: fresh ? fresh.scanned_at : null,
-      order_number: order.order_number,
-      customer_name: order.customer_name,
-      tier_name: tier ? tier.name : 'Pass',
-    });
-  }
-
-  res.json({
-    success: true,
-    authorized: true,
-    order_number: order.order_number,
-    customer_name: order.customer_name,
-    tier_name: tier ? tier.name : 'Pass',
-  });
 });
 
 module.exports = router;

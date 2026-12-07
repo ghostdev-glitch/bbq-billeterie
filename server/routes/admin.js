@@ -9,9 +9,9 @@ const { generateQrDataUrl } = require('../services/qrService');
 const { generateTicketPdf } = require('../services/pdfService');
 
 function requireAdminPin(req, res, next) {
-  const expectedPin = process.env.ADMIN_PIN || '1234';
-  const providedPin = req.headers['x-admin-pin'] || req.query.pin;
-  if (providedPin !== expectedPin) {
+  const expectedPin = (process.env.ADMIN_PIN || '1234').trim();
+  const providedPin = String(req.headers['x-admin-pin'] || req.query.pin || '').trim();
+  if (!providedPin || providedPin !== expectedPin) {
     return res.status(401).json({ success: false, message: 'PIN administrateur invalide' });
   }
   next();
@@ -32,7 +32,7 @@ router.get('/approve', async (req, res) => {
 
     const emailNote = result.emailSent
       ? `Le billet PDF a été envoyé par email à <strong>${result.order.customer_email}</strong>.`
-      : `Commande validée (configurez SMTP dans .env pour l'envoi automatique par email).`;
+      : `Commande validée (configurez SMTP ou BREVO_API_KEY pour l'envoi automatique par email).`;
 
     res.send(`
       <div style="font-family:sans-serif;max-width:520px;margin:60px auto;padding:24px;background:#121212;color:#fff;border-radius:12px;text-align:center;">
@@ -51,45 +51,66 @@ router.get('/approve', async (req, res) => {
 router.use(requireAdminPin);
 
 // GET /api/admin/stats – real-time metrics for the organizer dashboard
-router.get('/stats', (req, res) => {
-  const totalRevenue = Order.all()
-    .filter(o => o.status === 'PAID')
-    .reduce((sum, o) => sum + o.total_amount, 0);
+router.get('/stats', async (req, res) => {
+  try {
+    const [allOrders, allTickets, allTiers] = await Promise.all([
+      Order.all(),
+      Ticket.all(),
+      Tier.all(),
+    ]);
 
-  const allTickets = Ticket.all();
-  const totalTicketsSold = allTickets.length;
-  const totalTicketsScanned = allTickets.filter(t => t.is_scanned === 1).length;
+    const totalRevenue = allOrders
+      .filter(o => o.status === 'PAID')
+      .reduce((sum, o) => sum + o.total_amount, 0);
 
-  const tierStats = Tier.all().map(t => ({
-    tier_id: t.id,
-    name: t.name,
-    sold: t.sold_quantity,
-    total: t.total_quantity,
-    remaining: t.total_quantity - t.sold_quantity - t.reserved_quantity,
-  }));
+    const totalTicketsSold = allTickets.length;
+    const totalTicketsScanned = allTickets.filter(t => t.is_scanned === 1).length;
 
-  res.json({
-    success: true,
-    totalRevenue,
-    totalTicketsSold,
-    totalTicketsScanned,
-    tierStats,
-  });
+    const tierStats = allTiers.map(t => ({
+      tier_id: t.id,
+      name: t.name,
+      sold: t.sold_quantity,
+      total: t.total_quantity,
+      remaining: t.total_quantity - t.sold_quantity - t.reserved_quantity,
+    }));
+
+    res.json({
+      success: true,
+      totalRevenue,
+      totalTicketsSold,
+      totalTicketsScanned,
+      tierStats,
+    });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ success: false, message: e.message });
+  }
 });
 
 // GET /api/admin/tickets – list all sold tickets with customer & scan status
-router.get('/tickets', (req, res) => {
-  const tickets = Ticket.allWithDetails().map(t => ({
-    ...t,
-    code: t.qr_token.slice(0, 12).toUpperCase(),
-  }));
-  res.json({ success: true, tickets });
+router.get('/tickets', async (req, res) => {
+  try {
+    const rawTickets = await Ticket.allWithDetails();
+    const tickets = rawTickets.map(t => ({
+      ...t,
+      code: t.qr_token.slice(0, 12).toUpperCase(),
+    }));
+    res.json({ success: true, tickets });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ success: false, message: e.message });
+  }
 });
 
 // GET /api/admin/orders – list all orders for the dashboard
-router.get('/orders', (req, res) => {
-  const orders = Order.all();
-  res.json({ success: true, orders });
+router.get('/orders', async (req, res) => {
+  try {
+    const orders = await Order.all();
+    res.json({ success: true, orders });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ success: false, message: e.message });
+  }
 });
 
 // POST /api/admin/orders/:orderNumber/approve – validate payment and email ticket
@@ -109,9 +130,9 @@ router.post('/orders/:orderNumber/approve', async (req, res) => {
 });
 
 // POST /api/admin/orders/:orderNumber/reject – reject pending order & release stock
-router.post('/orders/:orderNumber/reject', (req, res) => {
+router.post('/orders/:orderNumber/reject', async (req, res) => {
   try {
-    const order = rejectOrder(req.params.orderNumber);
+    const order = await rejectOrder(req.params.orderNumber);
     res.json({ success: true, order });
   } catch (e) {
     res.status(e.statusCode || 500).json({ success: false, message: e.message });
@@ -136,16 +157,19 @@ router.post('/orders/:orderNumber/resend', async (req, res) => {
 // GET /api/admin/orders/:orderNumber/text-ticket – formatted written ticket + large QR images for WhatsApp/SMS
 router.get('/orders/:orderNumber/text-ticket', async (req, res) => {
   try {
-    const order = Order.findByOrderNumber(req.params.orderNumber);
+    const order = await Order.findByOrderNumber(req.params.orderNumber);
     if (!order) return res.status(404).json({ success: false, message: 'Commande introuvable' });
     if (order.status !== 'PAID') {
-      return res.status(400).json({ success: false, message: 'Validez d\'abord la commande avant d\'envoyer le ticket.' });
+      return res.status(400).json({ success: false, message: "Validez d'abord la commande avant d'envoyer le ticket." });
     }
 
-    const tickets = Ticket.allByOrder(order.id);
+    const tickets = await Ticket.allByOrder(order.id);
+    const allTiers = await Tier.all();
+    const tierById = Object.fromEntries(allTiers.map(t => [t.id, t]));
+
     const ticketItems = [];
     const lines = tickets.map((t, idx) => {
-      const tier = Tier.findById(t.tier_id);
+      const tier = tierById[t.tier_id];
       const code = t.qr_token.slice(0, 12).toUpperCase();
       ticketItems.push({
         index: idx + 1,
@@ -174,7 +198,7 @@ router.get('/orders/:orderNumber/text-ticket', async (req, res) => {
       '────────────────────────',
       lines,
       '────────────────────────',
-      '⚠️ Présentez ce QR Code à l\'entrée (valable pour 1 seule entrée, scannable une seule fois).',
+      "⚠️ Présentez ce QR Code à l'entrée (valable pour 1 seule entrée, scannable une seule fois).",
     ].join('\n');
 
     res.json({ success: true, phone: order.customer_phone, text, tickets: ticketItems });
@@ -186,20 +210,21 @@ router.get('/orders/:orderNumber/text-ticket', async (req, res) => {
 // GET /api/admin/orders/:orderNumber/pdf – download official PDF ticket for recovery
 router.get('/orders/:orderNumber/pdf', async (req, res) => {
   try {
-    const order = Order.findByOrderNumber(req.params.orderNumber);
+    const order = await Order.findByOrderNumber(req.params.orderNumber);
     if (!order) return res.status(404).json({ success: false, message: 'Commande introuvable' });
     if (order.status !== 'PAID') {
-      return res.status(400).json({ success: false, message: 'Validez d\'abord la commande avant de télécharger le PDF.' });
+      return res.status(400).json({ success: false, message: "Validez d'abord la commande avant de télécharger le PDF." });
     }
 
-    const rawTickets = Ticket.allByOrder(order.id);
+    const rawTickets = await Ticket.allByOrder(order.id);
     const tickets = await Promise.all(rawTickets.map(async (t) => ({
       ...t,
       qr_image: await generateQrDataUrl(t.qr_token),
     })));
 
     const tierMap = {};
-    Tier.all().forEach((tier) => { tierMap[tier.id] = tier; });
+    const allTiers = await Tier.all();
+    allTiers.forEach((tier) => { tierMap[tier.id] = tier; });
 
     const pdfPath = await generateTicketPdf({ order, tickets, tierMap });
     res.download(pdfPath, `billet-${order.order_number}.pdf`);

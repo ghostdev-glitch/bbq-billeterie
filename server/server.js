@@ -5,6 +5,8 @@ const path = require('path');
 
 dotenv.config();
 
+const db = require('./utils/db');
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -45,6 +47,21 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
 });
 
-app.listen(PORT, () => {
-  console.log(`Server listening on http://localhost:${PORT}`);
-});
+async function startServer() {
+  try {
+    await db.init();
+    console.log(`Database initialized (${db.isPostgres ? 'PostgreSQL persistent' : 'SQLite local'})`);
+    app.listen(PORT, () => {
+      console.log(`Server listening on http://localhost:${PORT}`);
+    });
+  } catch (err) {
+    console.error('Failed to initialize database:', err);
+    process.exit(1);
+  }
+}
+
+if (require.main === module) {
+  startServer();
+}
+
+module.exports = { app, startServer };

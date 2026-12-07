@@ -18,11 +18,11 @@ router.post('/payment', async (req, res) => {
     }
 
     const { order_number, status } = payload;
-    const order = Order.findByOrderNumber(order_number);
+    const order = await Order.findByOrderNumber(order_number);
     if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
 
     if (status !== 'PAID') {
-      if (order.status === 'PENDING') rejectOrder(order_number);
+      if (order.status === 'PENDING') await rejectOrder(order_number);
       return res.json({ success: true, message: 'Payment not completed' });
     }
 

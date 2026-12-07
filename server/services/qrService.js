@@ -16,11 +16,9 @@ async function generateQrDataUrl(token) {
 }
 
 /**
- * Generate a signed QR token for a ticket.
- * Payload: {orderId, tierId, ticketId, ts, nonce}
- * Returns the token string and a base64 PNG data URL.
+ * Generate a unique signed token string synchronously (safe inside DB transactions).
  */
-async function generateTokenAndQr({orderId, tierId, ticketId}) {
+function generateSignedToken({ orderId, tierId, ticketId }) {
   const payload = {
     orderId,
     tierId,
@@ -28,9 +26,16 @@ async function generateTokenAndQr({orderId, tierId, ticketId}) {
     ts: Date.now(),
     nonce: crypto.randomBytes(12).toString('hex'),
   };
-  const token = hmac.sign(payload);
-  const qrDataUrl = await generateQrDataUrl(token);
-  return {token, qrDataUrl};
+  return hmac.sign(payload);
 }
 
-module.exports = { generateTokenAndQr, generateQrDataUrl };
+/**
+ * Generate a signed QR token for a ticket and render its base64 PNG data URL.
+ */
+async function generateTokenAndQr({ orderId, tierId, ticketId }) {
+  const token = generateSignedToken({ orderId, tierId, ticketId });
+  const qrDataUrl = await generateQrDataUrl(token);
+  return { token, qrDataUrl };
+}
+
+module.exports = { generateSignedToken, generateTokenAndQr, generateQrDataUrl };

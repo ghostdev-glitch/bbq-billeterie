@@ -68,12 +68,26 @@ function updateCameraButton() {
 }
 
 async function verifyPinWithServer(pin) {
-  const res = await fetch('/api/tickets/verify-pin', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ pin }),
-  });
-  return res.ok;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const res = await fetch('/api/tickets/verify-pin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin }),
+      signal: controller.signal,
+    });
+    if (res.ok) return { ok: true };
+    if (res.status === 401) return { ok: false, reason: 'invalid' };
+    return { ok: false, reason: 'server' };
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      return { ok: false, reason: 'timeout' };
+    }
+    return { ok: false, reason: 'network' };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function showPinGate(errorMessage = '') {
@@ -413,17 +427,21 @@ document.addEventListener('DOMContentLoaded', async () => {
       pinSubmitBtn.disabled = true;
       pinSubmitBtn.textContent = 'Vérification...';
       try {
-        const ok = await verifyPinWithServer(entered);
-        if (ok) {
+        const result = await verifyPinWithServer(entered);
+        if (result.ok) {
           agentPin = entered;
           sessionStorage.setItem(PIN_STORAGE_KEY, entered);
           pinInput.value = '';
           unlockScanner(true);
+        } else if (result.reason === 'timeout') {
+          showPinGate('Le serveur met du temps à répondre (démarrage Render). Réessayez dans quelques secondes.');
+        } else if (result.reason === 'network') {
+          showPinGate('Erreur réseau. Vérifiez votre connexion et réessayez.');
+        } else if (result.reason === 'server') {
+          showPinGate('Erreur serveur ou redéploiement en cours. Réessayez dans un instant.');
         } else {
           showPinGate('Code PIN incorrect.');
         }
-      } catch (_) {
-        showPinGate('Erreur réseau lors de la vérification du PIN.');
       } finally {
         pinSubmitBtn.disabled = false;
         pinSubmitBtn.textContent = 'Déverrouiller';
@@ -480,15 +498,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   if (agentPin) {
-    try {
-      const ok = await verifyPinWithServer(agentPin);
-      if (ok) {
-        unlockScanner(true);
-        return;
-      }
-    } catch (_) {}
-    sessionStorage.removeItem(PIN_STORAGE_KEY);
-    agentPin = '';
+    showPinGate();
+    const result = await verifyPinWithServer(agentPin);
+    if (result.ok) {
+      unlockScanner(true);
+      return;
+    }
+    if (result.reason === 'invalid') {
+      sessionStorage.removeItem(PIN_STORAGE_KEY);
+      agentPin = '';
+    }
+    return;
   }
 
   showPinGate();
